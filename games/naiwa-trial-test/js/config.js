@@ -591,7 +591,7 @@
       spawnTime: 18,        // 00:18
       neverDespawn: true,
       radius: 29,
-      hp: 1400,
+      hp: 1800,
       speed: 126,
       damage: 16,
       attackType: 'hop_volley',
@@ -612,7 +612,7 @@
       spawnTime: 40,        // 00:40
       neverDespawn: true,
       radius: 35,
-      hp: 2400,
+      hp: 3800,
       speed: 136,
       damage: 20,
       attackType: 'leap_slam',
@@ -631,7 +631,7 @@
       spawnTime: 62,        // 01:02
       neverDespawn: true,
       radius: 34,
-      hp: 3800,
+      hp: 7000,
       speed: 124,
       damage: 22,
       attackType: 'charge',
@@ -651,7 +651,7 @@
       spawnTime: 84,        // 01:24
       neverDespawn: true,
       radius: 29,
-      hp: 5200,
+      hp: 11500,
       speed: 152,
       damage: 24,
       attackType: 'summon_dash',
@@ -669,7 +669,7 @@
       spawnTime: 106,       // 01:46
       neverDespawn: true,
       radius: 38,
-      hp: 8200,
+      hp: 17000,
       speed: 138,
       damage: 26,
       attackType: 'roll_crush',
@@ -692,7 +692,7 @@
       spawnTime: 128,       // 02:08
       neverDespawn: true,
       radius: 32,
-      hp: 11500,
+      hp: 24000,
       speed: 158,
       damage: 28,
       attackType: 'charge',
@@ -700,8 +700,8 @@
       chargeSpeed: 425,
       chargeWindup: 0.70,
       chargeDuration: 0.68,
-      poopIntervalMin: 2.0,
-      poopIntervalMax: 2.6,
+      poopIntervalMin: 1.35,
+      poopIntervalMax: 1.85,
       poopMineDamage: 14,
       poopMineSlowFactor: 0.22,
       poopMineSlowDuration: 1.0,
@@ -718,7 +718,7 @@
       spawnTime: 150,       // 02:30 前期收尾（击杀解锁中期大 Boss 奶鸽）
       neverDespawn: true,
       radius: 33,
-      hp: 19000,
+      hp: 33000,
       speed: 154,
       damage: 32,
       attackType: 'sonic_fan',
@@ -818,7 +818,7 @@
       sprintBoostBonus: 2.05,
       sprintSpeedCap: 3.60,
       sprintDamageReduction: 0.60,
-      refRadius: 84,
+      refRadius: 100,
       rageDamageThresholdRatio: 0.16,
       rageMinDuration: 1.4,
       rageMidDuration: 2.2,
@@ -828,7 +828,7 @@
       postRageCdFar: 1.0,
       postRageCdFloor: 0.5,
       rageStrikeRange: 145,
-      rageCombinedSpeedCap: 4.0,
+      rageCombinedSpeedCap: 3.3,
       rewardGoldOrbs: 7,
       rewardPurpleOrbs: 11,
       alertSub: '「奶马」顺势追击会持续加速，受损后将按距离触发狂暴免伤与破防踏击，切忌远距风筝！'
@@ -1048,11 +1048,11 @@
       projectileSpeed: 325,
       ringRadius: 225,
       stinkRadius: 108,
-      mergeCount: 8,
-      poopPullSpeed: 220,
-      absorbMaxHpGain: 1800,
-      absorbHealAmount: 3600,
-      absorbDamageGrowthPct: 0.012,
+      mergeCount: 12,
+      poopPullSpeed: 85,
+      absorbMaxHpGain: 1250,
+      absorbHealAmount: 2400,
+      absorbDamageGrowthPct: 0.008,
       acidPoolDuration: 5.5,
       medkitDrops: 2,
       freeUpgradeChoices: 1,
@@ -2306,7 +2306,7 @@
   }
 
   // 奶鼠狂暴固定距离标尺：严格写死为护体小汤圆 (orbit_blade) Lv.1 基础环绕半径（不随升级或范围加成变化）
-  var NAISHU_REF_RADIUS = 84;
+  var NAISHU_REF_RADIUS = 100;
 
   global.NaiwaConfig = {
     TRIAL_DURATION: 420, // 7 分钟 = 420 秒

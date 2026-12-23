@@ -772,7 +772,7 @@
       enteredScreen: false,
       state: 'chase',       // 'chase' | 'windup' | 'action' | 'leap'
       stateTimer: 0,
-      attackTimer: Math.min(2.6, (bossCfg.attackCooldown || 4) * 0.65),
+      attackTimer: bossCfg.id === 'rat' ? 0.85 : Math.min(2.6, (bossCfg.attackCooldown || 4) * 0.65),
       actionDirX: 1,
       actionDirY: 0,
       actionTargetX: 0,
@@ -784,7 +784,7 @@
       monkeyFamily: bossCfg.id === 'monkey' ? (cfgOpts.monkeyFamily || { hp: hpVal, radius: radius, baseSpeed: spdVal, alive: 1 }) : null,
       splitBoost: cfgOpts.monkeyGen ? bossCfg.splitBoostDuration : 0,
       horseSprintTimer: 0,
-      poopTimer: randRange(
+      poopTimer: bossCfg.id === 'dog' ? 0.65 : randRange(
         bossCfg.poopIntervalMin != null ? bossCfg.poopIntervalMin : 1.4,
         bossCfg.poopIntervalMax != null ? bossCfg.poopIntervalMax : 1.8
       ),
@@ -2742,7 +2742,7 @@
   }
 
   // 奶鼠距离标尺静态常量：写死为护体小汤圆 (orbit_blade) Lv.1 基础环绕半径（不随技能等级或范围被动变化）
-  var NAISHU_REF_RADIUS = 84;
+  var NAISHU_REF_RADIUS = 100;
 
   function getNaishuRefRadius() {
     var cfgObj = getCfg();
@@ -4218,6 +4218,9 @@
     ep.leavesAcid = !!leavesAcid;
     ep.acidDur = acidDur || 4.5;
     ep.isPoisonProjectile = false;
+    ep.isDogPoopBomb = false;
+    ep.dogPoopEmpowered = false;
+    ep.dogPoopOwner = null;
     ep.boomerang = false;
     ep.boomerangPhase = '';
     ep.boomerangTimer = 0;
@@ -4349,18 +4352,67 @@
     spawnVenomSwamp(boss.x, boss.y, Math.max(88, Math.round(vRad * 0.28)), Math.max(3.6, vDur + 1.4), 32, vSwampEmp, boss, '漩涡毒沼');
   }
 
-  function updateDogPoop(boss, dt) {
+  function spawnLandedDogPoopMine(x, y, isEmpowered, boss, fallbackOwnerName) {
+    var mine = {
+      x: x,
+      y: y,
+      ownerName: (boss && getEnemyKillerName(boss)) || fallbackOwnerName || '奶狗'
+    };
+    if (isEmpowered) {
+      var durMult = getFinalHazardDurMult(boss);
+      mine.isBossMine = true;
+      mine.delayedBurstTimer = 3.2 * durMult;
+      mine.burstDamage = Math.round(((boss && boss.phase >= 2) ? 32 : 26) * ((boss && boss.zodiacAbsorbDmgMult) || 1));
+    }
+    smallPoops.push(mine);
+    while (smallPoops.length > 24) smallPoops.shift();
+    return mine;
+  }
+
+  function spawnDogPoopBomb(boss, aimAngle, targetDist, damage, isEmpowered) {
+    var dogCfg = (getCfg().ZODIAC_BOSSES || []).find(function (entry) { return entry.id === 'dog'; }) || {};
+    var bombSpd = 315;
+    var bombDmg = damage != null ? damage : (dogCfg.poopMineDamage != null ? dogCfg.poopMineDamage : 14);
+    var rawSlow = dogCfg.poopMineSlowFactor != null ? dogCfg.poopMineSlowFactor : 0.22;
+    var slowSpeedFactor = rawSlow <= 0.5 ? (1 - rawSlow) : rawSlow;
+    var slowDur = dogCfg.poopMineSlowDuration != null ? dogCfg.poopMineSlowDuration : 1.0;
+    var range = Math.min(440, Math.max(180, (targetDist || 220) + 35));
+    var sx = boss.x + Math.cos(aimAngle) * (boss.radius * 0.65);
+    var sy = boss.y + Math.sin(aimAngle) * (boss.radius * 0.65);
+    var ep = spawnEnemyProjectile(
+      sx, sy,
+      Math.cos(aimAngle) * bombSpd, Math.sin(aimAngle) * bombSpd,
+      bombDmg, 9, '#B45309', false, 0, 'dog_poop_bomb', range
+    );
+    ep.isDogPoopBomb = true;
+    ep.isPoisonProjectile = true;
+    ep.dogPoopEmpowered = !!isEmpowered;
+    ep.dogPoopOwner = boss;
+    ep.slowDuration = slowDur;
+    ep.slowFactor = slowSpeedFactor;
+    tagHazardSource(ep, boss, '奶屎炸弹');
+    return ep;
+  }
+
+  function updateDogPoop(boss, dt, player) {
     boss.poopTimer = (boss.poopTimer || 0) - dt;
     if (boss.poopTimer > 0) return;
     var dCfg = (boss && boss.cfg) || {};
-    var minInt = dCfg.poopIntervalMin != null ? dCfg.poopIntervalMin : 2.0;
-    var maxInt = dCfg.poopIntervalMax != null ? dCfg.poopIntervalMax : 2.6;
+    var minInt = dCfg.poopIntervalMin != null ? dCfg.poopIntervalMin : 1.35;
+    var maxInt = dCfg.poopIntervalMax != null ? dCfg.poopIntervalMax : 1.85;
     boss.poopTimer = randRange(minInt, maxInt);
-    var angle = Math.hypot(boss.vx, boss.vy) > 1 ? Math.atan2(boss.vy, boss.vx) : (boss.facing < 0 ? Math.PI : 0);
-    smallPoops.push({
-      x: boss.x - Math.cos(angle) * (boss.radius + 13),
-      y: boss.y - Math.sin(angle) * (boss.radius + 13)
-    });
+    if (!player || player.dead) return;
+    var dx0 = player.x - boss.x;
+    var dy0 = player.y - boss.y;
+    var dist0 = Math.hypot(dx0, dy0) || 1;
+    var leadT = clamp(dist0 / 315, 0.12, 0.55);
+    var predX = player.x + (player.vx || 0) * leadT;
+    var predY = player.y + (player.vy || 0) * leadT;
+    var dx = predX - boss.x;
+    var dy = predY - boss.y;
+    var dist = Math.hypot(dx, dy) || 1;
+    var dmg = dCfg.poopMineDamage != null ? dCfg.poopMineDamage : 14;
+    spawnDogPoopBomb(boss, Math.atan2(dy, dx), dist, dmg, false);
   }
 
   function updateSmallPoops(dt, player) {
@@ -4805,7 +4857,7 @@
     var moveMult = breathing ? cfg.breath.moveSpeedMult : frenzySpd * burst;
     var slowMult = enemySlowFactor(boss, 1) * moveMult;
 
-    if (boss.typeId === 'dog') updateDogPoop(boss, dt);
+    if (boss.typeId === 'dog') updateDogPoop(boss, dt, player);
     if (boss.rearEntryTimer > 0) {
       boss.rearEntryTimer = Math.max(0, boss.rearEntryTimer - dt);
       var rearSpd = boss.speed * frenzySpd;
@@ -4989,7 +5041,7 @@
 
     if (boss.typeId === 'horse') {
       // 奶马「锐角顺势冲锋加速」：<38° 持续加速至 1.95x；>55° 急转触发甩尾失衡重置
-      // 同时叠加原地蓄力后 2.5s 平滑衰减爆发冲刺（期间可正常转向追人并享 60% 减伤）
+      // 同步将爆发冲刺与狂暴加速纳入惯性转向体系（受 turnRate 限制、不好回头，钝角跑路必触发甩尾失衡）
       var aimH = Math.atan2(dy, dx);
       if (!boss.headingInit) {
         boss.headingInit = true;
@@ -4997,35 +5049,39 @@
       }
       var angDiff = Math.atan2(Math.sin(aimH - boss.headingAngle), Math.cos(aimH - boss.headingAngle));
       var absAng = Math.abs(angDiff);
+      var rage = boss._naishuRage;
+      var rageActive = !!(rage && rage.active);
       var sprintDur = cfg.sprintBoostDuration || 2.5;
       var sprintFrac = sprintDur > 0 ? clamp((boss.horseSprintTimer || 0) / sprintDur, 0, 1) : 0;
       var sprintBonus = (cfg.sprintBoostBonus != null ? cfg.sprintBoostBonus : 2.05) * Math.pow(sprintFrac, 1.3);
       var sprintCap = cfg.sprintSpeedCap != null ? cfg.sprintSpeedCap : 3.60;
-      var turnRate = sprintFrac > 0 ? 2.8 : 2.2;
+      var turnRate = (sprintFrac > 0 || rageActive) ? 2.6 : 2.2;
+      var rageDriftScale = naishuRageMult > 1 ? ((1 + (naishuRageMult - 1) * 0.35) / naishuRageMult) : 1.0;
       if (boss.driftTimer > 0) {
         boss.driftTimer = Math.max(0, boss.driftTimer - dt);
         boss.headingAngle += clamp(angDiff, -3.6 * dt, 3.6 * dt);
-        horseBoost = 0.68 + sprintBonus * 0.35;
+        horseBoost = Math.max(0.65, (0.68 + sprintBonus * 0.35) * rageDriftScale);
       } else if (absAng < 0.663) {
         boss.acuteAccel = Math.min(1, boss.acuteAccel + dt * 0.48);
         boss.headingAngle += clamp(angDiff, -turnRate * dt, turnRate * dt);
         horseBoost = Math.min(sprintCap, (1 + 0.95 * boss.acuteAccel) + sprintBonus);
-        if ((boss.acuteAccel > 0.35 || sprintFrac > 0) && W && Math.random() < (sprintFrac > 0 ? 0.55 : 0.35)) {
+        if ((boss.acuteAccel > 0.35 || sprintFrac > 0 || rageActive) && W && Math.random() < ((sprintFrac > 0 || rageActive) ? 0.55 : 0.35)) {
           W.spawnBurst(boss.x, boss.y + boss.radius * 0.6, 1, sprintFrac > 0 ? '#FACC15' : '#FB923C', 85, 'dot');
         }
-      } else if (absAng > 0.96 && boss.acuteAccel > 0.15) {
+      } else if (absAng > 0.96 && (boss.acuteAccel > 0.15 || sprintFrac > 0 || rageActive)) {
         boss.driftTimer = 0.55;
         boss.acuteAccel = 0;
-        horseBoost = 0.68 + sprintBonus * 0.35;
+        horseBoost = Math.max(0.65, (0.68 + sprintBonus * 0.35) * rageDriftScale);
         if (W) {
           W.spawnBurst(boss.x, boss.y, 7, '#FDE68A', 120, 'dot');
           W.spawnFloatingText(boss.x, boss.y - boss.radius - 12, '💨急转甩尾!', '#FDE047', false);
         }
       } else {
         boss.acuteAccel = Math.max(0, boss.acuteAccel - dt * 0.45);
-        boss.headingAngle += clamp(angDiff, -(sprintFrac > 0 ? 3.0 : 2.5) * dt, (sprintFrac > 0 ? 3.0 : 2.5) * dt);
+        var midTurnRate = (sprintFrac > 0 || rageActive) ? 2.6 : 2.5;
+        boss.headingAngle += clamp(angDiff, -midTurnRate * dt, midTurnRate * dt);
         horseBoost = Math.min(sprintCap, (1 + 0.95 * boss.acuteAccel) + sprintBonus);
-        if (sprintFrac > 0 && W && Math.random() < 0.4) {
+        if ((sprintFrac > 0 || rageActive) && W && Math.random() < 0.4) {
           W.spawnBurst(boss.x, boss.y + boss.radius * 0.6, 1, '#FACC15', 80, 'dot');
         }
       }
@@ -5130,7 +5186,7 @@
 
     var combinedMoveMult = slowMult * horseBoost * snakeSpiralMoveMult;
     if (boss.typeId === 'horse') {
-      var maxHorseCombined = (cfg && cfg.rageCombinedSpeedCap) || 4.0;
+      var maxHorseCombined = (cfg && cfg.rageCombinedSpeedCap) || 3.3;
       combinedMoveMult = Math.min(maxHorseCombined, combinedMoveMult);
     }
     var spd = boss.speed * combinedMoveMult;
@@ -5250,7 +5306,7 @@
           var sumN = Math.min(12 - countAliveByProp('isRatSummon'), cfg.summonCount);
           for (var sui = 0; sui < sumN; sui++) {
             var sang = aimAngle + (sui % 2 === 0 ? 1.45 : -1.45) + (Math.random() - 0.5) * 0.4;
-            spawnMinion('ant', waveCfg, player, null, {
+            spawnMinion('milk_rat', waveCfg, player, null, {
               x: clamp(player.x + Math.cos(sang) * 230, 70, 5930),
               y: clamp(player.y + Math.sin(sang) * 230, 70, 5930)
             }).isRatSummon = true;
@@ -5655,7 +5711,7 @@
       mine.burstDamage = Math.round(((boss && boss.phase >= 2) ? 32 : 26) * ((boss && boss.zodiacAbsorbDmgMult) || 1));
     }
     smallPoops.push(mine);
-    if (smallPoops.length > 26) smallPoops.shift();
+    while (smallPoops.length > 24) smallPoops.shift();
   }
 
   function triggerPassiveSheepCharge(boss) {
@@ -6044,7 +6100,12 @@
         }
       }
       if (skillId === 'dog_charge') {
-        spawnDogPoopMine(boss.x, boss.y, isEmpowered, boss);
+        var dogBombN = isEmpowered ? 4 : (boss.phase >= 2 ? 3 : 2);
+        var dogBombDmg = Math.round(baseDmg * 0.65);
+        for (var dbi = 0; dbi < dogBombN; dbi++) {
+          var dba = aimAngle + (dbi - (dogBombN - 1) * 0.5) * 0.32;
+          spawnDogPoopBomb(boss, dba, dist, dogBombDmg, isEmpowered);
+        }
       }
       if (skillId === 'pig_roll' && isEmpowered) {
         for (var pgi = 0; pgi < 6; pgi++) {
@@ -6266,10 +6327,12 @@
       boss.trueRush = 2.4;
       fireUpgradedRatSummon(boss, player, elapsedSec || 0, isEmpowered);
     } else if (skill === 'dog') {
-      var mineCount = isEmpowered ? 4 : 2;
-      for (var dmi = 0; dmi < mineCount; dmi++) {
-        var dma = aim + (dmi - (mineCount - 1) * 0.5) * 0.55;
-        spawnDogPoopMine(boss.x + Math.cos(dma) * (boss.radius + 26 + dmi * 18), boss.y + Math.sin(dma) * (boss.radius + 26 + dmi * 18), isEmpowered, boss);
+      var dogBombCount = isEmpowered ? 4 : 3;
+      var dogDist = Math.hypot(player.x - boss.x, player.y - boss.y) || 240;
+      var dogBombDmg = Math.round(baseDmg * 0.65);
+      for (var dmi = 0; dmi < dogBombCount; dmi++) {
+        var dma = aim + (dmi - (dogBombCount - 1) * 0.5) * 0.32;
+        spawnDogPoopBomb(boss, dma, dogDist, dogBombDmg, isEmpowered);
       }
     } else if (skill === 'rooster') {
       fireUpgradedRoosterFan(boss, aim, isEmpowered ? 9 : 7, baseDmg, projSpdMult, isEmpowered);
@@ -10707,6 +10770,9 @@
               hitNeutralOrAllyDounai(spdt, ep.damage, ep.x, ep.y, player);
             }
           }
+        }
+        if (ep.isDogPoopBomb && !hitPlayerNow && !hitDounaiNow && ep.life <= 0) {
+          spawnLandedDogPoopMine(ep.x, ep.y, !!ep.dogPoopEmpowered, ep.dogPoopOwner, ep.ownerName);
         }
         finishEnemyProjectile(ep);
         enemyProjectiles.splice(i, 1);
