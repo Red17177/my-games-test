@@ -3264,7 +3264,14 @@
         skipGrace: true
       });
       if (child) {
-        child.splitInvulnTimer = (boss.cfg && boss.cfg.splitInvulnDuration != null) ? boss.cfg.splitInvulnDuration : 0.65;
+        var invulnByGen = boss.cfg && boss.cfg.splitInvulnByGen;
+        var childGen = child.monkeyGen || gen || 1;
+        if (invulnByGen && invulnByGen.length) {
+          var invulnIdx = Math.max(0, Math.min(invulnByGen.length - 1, childGen - 1));
+          child.splitInvulnTimer = invulnByGen[invulnIdx];
+        } else {
+          child.splitInvulnTimer = (boss.cfg && boss.cfg.splitInvulnDuration != null) ? boss.cfg.splitInvulnDuration : 0.40;
+        }
         var scatterSpd = (boss.cfg && boss.cfg.splitScatterSpeed != null) ? boss.cfg.splitScatterSpeed : 320;
         child.kbVx = Math.cos(angle) * scatterSpd;
         child.kbVy = Math.sin(angle) * scatterSpd;
@@ -4547,6 +4554,7 @@
       tickTimer: 0,
       hitCooldowns: {},
       damage: Math.round(damage),
+      slowFactor: (breath && breath.slowFactor != null) ? breath.slowFactor : 0.72,
       slowDuration: breath.slowDuration,
       invulnOverride: (breath && breath.invulnOverride != null) ? breath.invulnOverride : 0.40,
       fireTrailTimer: 0.12
@@ -5896,9 +5904,9 @@
     }
     if (isEmpowered) {
       var empLen = (boss.cfg && boss.cfg.zodiacAbsorb && boss.cfg.zodiacAbsorb.empoweredDragonLength) || 1080;
-      spawnDragonBeam(boss, aimAngle, { arc: 1.70, length: empLen, width: 64, duration: 2.0, tickInterval: 0.30, slowDuration: 1.4 }, Math.round(baseDmg * 0.95));
+      spawnDragonBeam(boss, aimAngle, { arc: 1.70, length: empLen, width: 64, duration: 2.0, tickInterval: 0.30, slowFactor: 0.72, slowDuration: 1.2 }, Math.round(baseDmg * 0.95));
     } else {
-      spawnDragonBeam(boss, aimAngle, { arc: 1.15, length: 620, width: 40, duration: 1.45, tickInterval: 0.34, slowDuration: 1.0 }, Math.round(baseDmg * 0.82));
+      spawnDragonBeam(boss, aimAngle, { arc: 1.15, length: 620, width: 40, duration: 1.45, tickInterval: 0.34, slowFactor: 0.72, slowDuration: 1.2 }, Math.round(baseDmg * 0.82));
     }
   }
 
@@ -6016,11 +6024,11 @@
       boss.bounceDirX = dirX;
       boss.bounceDirY = dirY;
       boss.bouncesLeft = skillId === 'belly_bounce' ? 1 : ((skillId === 'dog_charge' || skillId === 'cow_charge') && isEmpowered ? 1 : 0);
-      var windup = skillId === 'horse_dash' ? 0.85 : (skillId === 'dog_charge' ? 0.54 : 0.68);
+      var windup = skillId === 'horse_dash' ? 0.85 : (skillId === 'dog_charge' ? 0.54 : (skillId === 'cow_charge' ? 0.62 : 0.68));
       boss.state = 'belly_windup';
       boss.stateTimer = windup;
       boss.laughTimer = Math.max(boss.laughTimer, 0.7);
-      var lineLen = (skillId === 'pig_roll' ? 420 : 370) * (isEmpowered ? 1.22 : 1);
+      var lineLen = skillId === 'cow_charge' ? (isEmpowered ? 580 : 480) : ((skillId === 'pig_roll' ? 420 : 370) * (isEmpowered ? 1.22 : 1));
       if (skillId === 'cow_charge') {
         spawnSlowPit(boss.x, boss.y, isEmpowered ? 145 : 98, (isEmpowered ? 6.2 : 5.0) * durMult);
         if (isEmpowered) {
@@ -6963,7 +6971,7 @@
       boss.laughTimer = Math.max(boss.laughTimer, 0.45);
       if (boss.stateTimer <= 0) {
         boss.state = 'belly_bounce';
-        boss.stateTimer = boss.activeMoveSkill === 'pig_roll' ? 0.85 : 0.64;
+        boss.stateTimer = boss.activeMoveSkill === 'pig_roll' ? 0.85 : (boss.activeMoveSkill === 'cow_charge' ? (boss.lastMoveEmpowered ? 1.16 : 0.96) : 0.64);
         boss.moveTrailTimer = 0.08;
         if (boss.activeMoveSkill === 'horse_dash') {
           boss.sprintDrTimer = Math.max(boss.sprintDrTimer || 0, boss.stateTimer + 0.15);
@@ -6982,7 +6990,7 @@
       var horseDistMult = boss.activeMoveSkill === 'horse_dash'
         ? (1 + clamp((dist - 160) / 700, 0, 0.35))
         : 1.0;
-      var bounceSpd = (boss.activeMoveSkill === 'horse_dash' ? fHorseSpd * horseDistMult : 465) * slowMult;
+      var bounceSpd = (boss.activeMoveSkill === 'horse_dash' ? fHorseSpd * horseDistMult : (boss.activeMoveSkill === 'cow_charge' ? 500 : 465)) * slowMult;
       boss.vx = boss.bounceDirX * bounceSpd;
       boss.vy = boss.bounceDirY * bounceSpd;
       boss.x += boss.vx * dt;
@@ -7046,7 +7054,7 @@
           boss.bounceDirY = bdy / bd;
           boss.state = 'belly_windup';
           boss.stateTimer = 0.46;
-          spawnLineTelegraph(boss.x, boss.y, Math.atan2(bdy, bdx), 360, boss.radius * 1.65, 0.46);
+          spawnLineTelegraph(boss.x, boss.y, Math.atan2(bdy, bdx), boss.activeMoveSkill === 'cow_charge' ? (boss.lastMoveEmpowered ? 580 : 480) : 360, boss.radius * 1.65, 0.46);
         } else {
           boss.state = 'chase';
           boss.activeMoveSkill = '';
