@@ -15,6 +15,8 @@
   var abyssVignetteCanvas = null;
   var smallPoopCanvas = null;
   var smallPoopPurpleCanvas = null;
+  var smallPoopAirCanvas = null;
+  var smallPoopAirPurpleCanvas = null;
   var candyCanvas = null;
   var naichongBarActive = false;
 
@@ -8741,6 +8743,54 @@
     ctx.restore();
   }
 
+  function getSmallPoopAirSprite(isPurple) {
+    if (isPurple) {
+      if (!smallPoopAirPurpleCanvas) {
+        smallPoopAirPurpleCanvas = global.document.createElement('canvas');
+        smallPoopAirPurpleCanvas.width = smallPoopAirPurpleCanvas.height = 48;
+        var pSprite = smallPoopAirPurpleCanvas.getContext('2d');
+        pSprite.translate(24, 24);
+        pSprite.fillStyle = clayGrad(pSprite, 0, 0, 21, { hi: '#E879F9', mid: '#9333EA', warm: '#581C87', deep: '#2A0E45' });
+        for (var pi = 0; pi < 3; pi++) {
+          pSprite.beginPath();
+          pSprite.ellipse(0, 8 - pi * 8, 17 - pi * 4.5, 6.8 - pi, 0, 0, TWO_PI);
+          pSprite.fill();
+        }
+        pSprite.fillStyle = 'rgba(245, 208, 254, 0.62)';
+        pSprite.beginPath();
+        pSprite.ellipse(-4.5, -8.5, 3.6, 1.5, -0.25, 0, TWO_PI);
+        pSprite.fill();
+        pSprite.beginPath();
+        pSprite.ellipse(-6.5, -0.5, 4.4, 1.7, -0.18, 0, TWO_PI);
+        pSprite.fill();
+        pSprite.fillStyle = '#F5D0FE';
+        pSprite.beginPath();
+        pSprite.arc(-5, 3, 1.7, 0, TWO_PI);
+        pSprite.arc(5, 3, 1.7, 0, TWO_PI);
+        pSprite.fill();
+      }
+      return smallPoopAirPurpleCanvas;
+    }
+    if (!smallPoopAirCanvas) {
+      smallPoopAirCanvas = global.document.createElement('canvas');
+      smallPoopAirCanvas.width = smallPoopAirCanvas.height = 48;
+      var sprite = smallPoopAirCanvas.getContext('2d');
+      sprite.translate(24, 24);
+      sprite.fillStyle = clayGrad(sprite, 0, 0, 21, { hi: '#F5D793', mid: '#C68947', warm: '#9B5729', deep: '#592D20' });
+      for (var i = 0; i < 3; i++) {
+        sprite.beginPath();
+        sprite.ellipse(0, 8 - i * 8, 17 - i * 4.5, 6.8 - i, 0, 0, TWO_PI);
+        sprite.fill();
+      }
+      sprite.fillStyle = '#432820';
+      sprite.beginPath();
+      sprite.arc(-5, 3, 1.6, 0, TWO_PI);
+      sprite.arc(5, 3, 1.6, 0, TWO_PI);
+      sprite.fill();
+    }
+    return smallPoopAirCanvas;
+  }
+
   function drawSmallPoop(ctx, x, y, isPurple) {
     if (isPurple) {
       if (!smallPoopPurpleCanvas) {
@@ -11953,6 +12003,28 @@
       ctx.arc(halfLen, 0, cThick * 0.56, 0, TWO_PI);
       ctx.fill();
 
+      ctx.restore();
+      return;
+    }
+    if (pKind === 'dog_poop_bomb' || proj.isDogPoopBomb) {
+      var poopSpin = (typeof proj.spinAngle === 'number' && proj.spinSpeed)
+        ? proj.spinAngle
+        : (typeof proj.life === 'number' ? -proj.life * 11 : ((proj.x || 0) + (proj.y || 0)) * 0.06);
+      var poopPurple = !!proj.isNightmarePurple;
+      if (!proj.arcDuration) {
+        drawGroundShadow(ctx, 0, 12, 13, 4.5, 0.36);
+      }
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = poopPurple ? 'rgba(232, 121, 249, 0.48)' : 'rgba(217, 154, 72, 0.42)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 16, poopSpin - 1.35, poopSpin - 0.15);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, 16, poopSpin + Math.PI - 1.35, poopSpin + Math.PI - 0.15);
+      ctx.stroke();
+      ctx.rotate(poopSpin);
+      ctx.drawImage(getSmallPoopAirSprite(poopPurple), -18, -18, 36, 36);
       ctx.restore();
       return;
     }

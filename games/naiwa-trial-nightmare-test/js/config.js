@@ -601,18 +601,20 @@
       spawnTime: 18,        // 00:18
       neverDespawn: true,
       radius: 29,
-      hp: 1400,
+      hp: 1800,
       speed: 126,
       damage: 16,
       attackType: 'hop_volley',
-      attackCooldown: 3.1,
+      attackCooldown: 2.9,
       leapRadius: 76,
-      leapWindup: 0.32,
+      leapWindup: 0.30,
+      hopChainCount: 2,
+      hopPoolSlowDur: 0.65,
       projectileCount: 3,
-      projectileSpeed: 245,
+      projectileSpeed: 260,
       rewardGoldOrbs: 3,
       rewardPurpleOrbs: 5,
-      alertSub: '首位生肖「奶兔」轻快登场！弹跳散射 3 道能量弹，轻松穿隙反打！'
+      alertSub: '首位生肖「奶兔」狡兔三窟！连续 3 跳封位留减速胡萝卜坑，末跳爆出紫金弹幕！'
     },
     {
       id: 'tiger',
@@ -622,16 +624,21 @@
       spawnTime: 40,        // 00:40
       neverDespawn: true,
       radius: 35,
-      hp: 2400,
+      hp: 3800,
       speed: 136,
       damage: 20,
       attackType: 'leap_slam',
-      attackCooldown: 3.4,
+      attackCooldown: 3.3,
       leapRadius: 96,
-      leapWindup: 0.85,
+      leapWindup: 0.80,
+      leapChainCount: 2,
+      leapChainDelay: 0.24,
+      clawWaveSpread: 0.66,
+      clawWaveDamageMult: 0.65,
+      roarSlowRadius: 190,
       rewardGoldOrbs: 2,
       rewardPurpleOrbs: 5,
-      alertSub: '额头带王字的「奶虎」扑猎而来，看准红圈躲开飞扑落地！'
+      alertSub: '「奶虎」三连猎杀扑袭来！起跳虎啸震减速，每次落地再撕裂 ±38° 双道虎爪气刃！'
     },
     {
       id: 'cow',
@@ -641,17 +648,22 @@
       spawnTime: 62,        // 01:02
       neverDespawn: true,
       radius: 34,
-      hp: 3800,
+      hp: 7000,
       speed: 124,
       damage: 22,
       attackType: 'charge',
       attackCooldown: 1.7,
       chargeSpeed: 520,
-      chargeWindup: 0.65,
-      chargeDuration: 0.98,
+      chargeWindup: 0.62,
+      chargeDuration: 0.96,
+      chargeDamageReduction: 0.45,
+      reboundCharge: true,
+      reboundWindup: 0.44,
+      reboundSpeedMult: 1.05,
+      reboundDurationMult: 0.65,
       rewardGoldOrbs: 2,
       rewardPurpleOrbs: 3,
-      alertSub: '「奶牛」登场！血量厚实，蓄力直线冲锋横向闪避即可化解！'
+      alertSub: '蛮牛「奶牛」霸体角冲享 45% 减伤！急刹甩石并发动折返二段冲，连续横闪破局！'
     },
     {
       id: 'rat',
@@ -661,15 +673,19 @@
       spawnTime: 84,        // 01:24
       neverDespawn: true,
       radius: 29,
-      hp: 5200,
+      hp: 11500,
       speed: 152,
       damage: 24,
       attackType: 'summon_dash',
-      attackCooldown: 3.3,
-      summonCount: 4,
+      attackCooldown: 3.1,
+      summonCount: 6,
+      summonMaxAlive: 16,
+      ratTrailInterval: 0.14,
+      ratTrailDamage: 10,
+      ratLowHpSpeedMult: 1.20,
       rewardGoldOrbs: 6,
       rewardPurpleOrbs: 9,
-      alertSub: '大耳统领「奶鼠」极速突袭并召唤鼠群，顺手清场收割经验！'
+      alertSub: '统领「奶鼠」两翼钳形刷出含高速冲刺鼠的鼠潮，疾冲遗留紫咬减速迹！'
     },
     {
       id: 'pig',
@@ -679,20 +695,23 @@
       spawnTime: 106,       // 01:46
       neverDespawn: true,
       radius: 38,
-      hp: 8200,
+      hp: 17000,
       speed: 138,
       damage: 26,
       attackType: 'roll_crush',
-      attackCooldown: 3.1,
+      attackCooldown: 3.0,
       fartRadius: 63,
       fartLife: 9.2,
-      chargeSpeed: 430,
-      chargeWindup: 0.78,
+      chargeSpeed: 440,
+      chargeWindup: 0.74,
       chargeDuration: 0.78,
-      rollDamageReduction: 0.40,
+      rollDamageReduction: 0.60,
+      poopIntervalMin: 1.4,
+      poopIntervalMax: 1.9,
+      fartChainBlastDmg: 22,
       rewardGoldOrbs: 6,
       rewardPurpleOrbs: 10,
-      alertSub: '铁甲「奶猪」高速翻滚享 40% 铁甲减伤并炸出毒屁波，躲开滚筒再反打！'
+      alertSub: '铁甲「奶猪」翻滚享 60% 铁甲减伤！碾过毒屁云会引爆紫爆环，结束屁环还将二次扩爆！'
     },
     {
       id: 'dog',
@@ -702,23 +721,28 @@
       spawnTime: 128,       // 02:08
       neverDespawn: true,
       radius: 32,
-      hp: 11500,
+      hp: 24000,
       speed: 158,
       damage: 28,
       attackType: 'charge',
-      attackCooldown: 2.8,
-      chargeSpeed: 425,
-      chargeWindup: 0.70,
+      attackCooldown: 2.7,
+      chargeSpeed: 455,
+      chargeWindup: 0.60,
       chargeDuration: 0.68,
-      poopIntervalMin: 2.0,
-      poopIntervalMax: 2.6,
+      poopIntervalMin: 1.35,
+      poopIntervalMax: 1.85,
       poopMineDamage: 14,
       poopMineSlowFactor: 0.22,
       poopMineSlowDuration: 1.0,
       poopMineRadius: 24,
+      homingBoneCooldown: 4.2,
+      homingBoneCount: 2,
+      homingBoneSpeed: 235,
+      homingBoneDamage: 18,
+      madDogHpRatio: 0.50,
       rewardGoldOrbs: 5,
       rewardPurpleOrbs: 8,
-      alertSub: '狂猎「奶狗」加速追击，看清冲刺轨迹侧身闪避！'
+      alertSub: '「奶狗」前半血后撤布雷甩追踪紫骨，半血化疯狗 2 连追咬扑冲！'
     },
     {
       id: 'rooster',
@@ -728,16 +752,19 @@
       spawnTime: 150,       // 02:30 前期收尾（击杀解锁中期大 Boss 奶鸽）
       neverDespawn: true,
       radius: 33,
-      hp: 19000,
+      hp: 33000,
       speed: 154,
       damage: 32,
       attackType: 'sonic_fan',
       attackCooldown: 2.6,
       projectileCount: 4,
       projectileSpeed: 330,
+      staggeredWaves: true,
+      secondWaveDelay: 0.32,
+      crowThresholds: [0.60, 0.30],
       rewardGoldOrbs: 5,
       rewardPurpleOrbs: 8,
-      alertSub: '前期压轴「奶鸡」现身！击败后即可唤醒中期大 Boss「奶鸽」！'
+      alertSub: '前期压轴「奶鸡」错位双连羽扇！60%/30% 血量破晓狂啼震环并召唤鸡仔助阵！'
     },
     {
       id: 'monkey',
@@ -754,16 +781,20 @@
       attackType: 'staff_spin',
       splitGenerations: 4,
       splitHpFactor: 2 / 3,
-      splitSpeedStep: 0.09,
-      splitSpeedCap: 1.38,
-      splitBoostDuration: 1.8,
-      splitBurstBonus: 1.275,
+      splitSpeedStep: 0.14,
+      splitSpeedCap: 1.78,
+      splitBoostDuration: 2.0,
+      splitBurstBonus: 1.32,
       splitInvulnDuration: 0.40,
-      splitInvulnByGen: [0.40, 0.20, 0.10, 0.10],
-      splitScatterSpeed: 320,
+      splitInvulnByGen: [0.40, 0.22, 0.12, 0.10],
+      splitScatterSpeed: 460,
+      activeSplitHpRatio: 0.55,
+      finalGenSplitCount: 3,
+      finalGenMaxAlive: 22,
+      finalGenDualCudgel: true,
       rewardGoldOrbs: 4,
       rewardPurpleOrbs: 7,
-      alertSub: '「奶猴」挥舞金箍棒！击倒分裂瞬间无敌散开并甩棒，清除全族才算击败！'
+      alertSub: '「齐天奶猴」主动拔毛分身！末代分裂暴增为 3 只极速小猴并甩双发金箍棒，清除全族才算击败！'
     },
     {
       id: 'sheep',
@@ -804,6 +835,7 @@
         windup: 0.55,             // 虚影预警时长
         dashSpeed: 700,           // 镜像羊高速冲锋速度
         maxDashDist: 900,         // 拉长冲刺距离至 900px（跨屏强存在感，撞人或冲满即消散）
+        crossAngleExtra: 0.28,    // tier3+ 首尾镜像羊 ±16° 交叉剪刀偏角
         nightmarePurple: true,
         radius: 30
       },
@@ -830,7 +862,7 @@
       sprintBoostDuration: 2.5,
       sprintBoostBonus: 2.05,
       sprintSpeedCap: 3.60,
-      sprintDamageReduction: 0.60,
+      sprintDamageReduction: 0.90,
       refRadius: 84,
       rageDamageThresholdRatio: 0.13,
       rageMinDuration: 1.4,
@@ -880,7 +912,8 @@
         projectileSpeed: 310,
         damage: 44,
         radius: 9,
-        leaveAcidChance: 0.18
+        leaveAcidChance: 0.18,
+        reverseDropPools: 2
       },
       rewardGoldOrbs: 8,
       rewardPurpleOrbs: 11,
@@ -899,8 +932,8 @@
       speed: 192,
       damage: 62,
       breathBoostDuration: 1.8,
-      breathDamageReduction: 0.50,
-      breathFireTrailDuration: 3.0,
+      breathDamageReduction: 0.60,
+      breathFireTrailDuration: 4.0,
       attackType: 'dragon_breath',
       breath: {
         length: 1350,
@@ -915,7 +948,8 @@
         nightmarePurple: true,
         endBurstFireballs: 6,
         endBurstSpeed: 290,
-        endBurstDamage: 46
+        endBurstDamage: 46,
+        endBurstSecondWaveDelay: 0.70
       },
       attackCooldown: 2.6,
       projectileCount: 6,
@@ -1080,7 +1114,7 @@
       purpleMaxHpMult: 1.5,
       purpleDamageMult: 1.20,
       purpleSpeedMult: 1.12,
-      purpleStinkGrowInterval: 30.0,
+      purpleStinkGrowInterval: 22.0,
       purpleStinkGrowStep: 32,
       acidPoolDuration: 5.5,
       medkitDrops: 2,
@@ -1261,10 +1295,10 @@
     phase2Radius: 62,
     phase2TransitionDur: 0.55,
     jiAudioPath: './assets/naige-ji.mp3',
-    hp: 160000,
+    hp: 235000,
     phase2Threshold: 0.5,
     egg: {
-      hp: 5500,
+      hp: 7000,
       radius: 22,
       maxActive: 8,
       phase1IntervalMin: 4.5,
@@ -1276,7 +1310,7 @@
       phase2HatchSec: 3.6
     },
     chick: {
-      hp: 10500,
+      hp: 13000,
       radius: 20,
       speed: 132,
       contactDamage: 28,
@@ -1305,7 +1339,7 @@
       diveSpeed: 520,
       diveDuration: 0.72,
       diveDamage: 48,
-      diveDamageReduction: 0.35
+      diveDamageReduction: 0.50
     },
     phase2: {
       badge: '二阶段 · 圣翼觉醒',
@@ -1337,7 +1371,7 @@
       healChickPerSec: 180,      // 对 Q 版篮球鸡仔高额优先治疗
       ultCooldown: 15.0,
       ultWindup: 0.90,
-      ultPillarCount: 8,
+      ultPillarCount: 10,
       ultPillarRadius: 72,
       ultPillarDamage: 43,
       ultCrossWaveRadius: 380,
@@ -1384,11 +1418,11 @@
     phase2TransitionDur: 0.6,
     finaleLaughAudioPath: 'assets/finale-laugh.mp3',
     WAVE_DAMAGE_MULT: 0.30,    // 全屏/扩散波动技能伤害统一乘以 0.30（削弱 70%）
-    hp: 2300000,
+    hp: 2850000,
     milkArmor: {
       dr: 0.38,
       hpRatio: 0.16,
-      minHp: 145000,
+      minHp: 185000,
       weakDuration: 3.5,
       weakDmgMult: 1.50,
       regenDelay: 18.0
@@ -1405,7 +1439,7 @@
       tier3Stacks: 10,
       tier3ResonanceEveryRounds: 2,
       p1VanguardHpStep: 0.25,
-      p1VanguardCount: 2
+      p1VanguardCount: 3
     },
     passiveSheepBlock: {
       windowSec: 3.0,
@@ -1503,8 +1537,8 @@
     },
     trueForm: {
       badge: '真·完全体 · 狂暴音波',
-      hp: 1900000,
-      nightmareAcidStarCount: 4,
+      hp: 2450000,
+      nightmareAcidStarCount: 6,
       nightmareAcidStarSpeed: 245,
       nightmareAcidStarDamage: 38,
       radius: 118,
@@ -1534,7 +1568,7 @@
       zodiacLaughBurstBonus: 0.55,
       fullFusionRamp: {
         interval: 10.0,
-        maxStacks: 5,
+        maxStacks: 6,
         cdReductionPerStack: 0.05,
         laughSpeedBonusPerStack: 0.04,
         laughDurationBonusPerStack: 0.6
@@ -1595,7 +1629,7 @@
       shortName: '牛来',
       icon: '🐂',
       radius: 62,
-      hp: 950000,
+      hp: 1200000,
       nightmarePurple: true,
       speed: 214,
       contactDamage: 46,
@@ -1609,12 +1643,12 @@
       mudSlowDuration: 2.2,
       slamCooldown: 7.4,
       slamWindup: 0.72,
-      slamWaves: 3,
+      slamWaves: 4,
       slamMaxRadius: 290,
       slamDamage: 24,
       roarCooldown: 8.6,
       roarRadius: 190,
-      roarProjCount: 4,
+      roarProjCount: 6,
       roarProjSpeed: 255,
       roarProjDamage: 34,
       rewards: {
@@ -1629,7 +1663,7 @@
       shortName: '袋鼠',
       icon: '🦘',
       radius: 56,
-      hp: 880000,
+      hp: 1100000,
       nightmarePurple: true,
       speed: 162,
       contactDamage: 40,
@@ -1648,13 +1682,13 @@
       sonicHomingTurnRate: 2.8,
       hopCooldown: 6.6,
       hopWindup: 0.60,
-      hopCount: 3,
+      hopCount: 4,
       hopDuration: 0.56,
       hopFrenzyDuration: 0.44,
       hopHeight: 135,
       hopLandingRadius: 112,
       hopDamage: 32,
-      hopFrenzyPuffCount: 3,
+      hopFrenzyPuffCount: 5,
       hopFrenzyPuffSpeed: 235,
       hopFrenzyPuffDamage: 22,
       tailCooldown: 7.0,
@@ -1692,7 +1726,7 @@
     badgeFrenzy: '狂乱暴走 · 触角超载',
 
     // 血量与体型（14 节多段链式巨型身躯：1.5 倍粗、2 倍长）
-    hp: 4680000,                  // 噩梦版奶虫一阶段翻倍（原 2,340,000 → 4,680,000）
+    hp: 5500000,                  // 噩梦版奶虫一阶段增强（原 4,680,000 → 5,500,000）
     frenzyThreshold: 0.50,
     radius: 102,                  // 头部基准半径（68 × 1.5）
     headRadius: 102,
@@ -1733,14 +1767,16 @@
 
     abyss: {
       transitionDuration: 2.6,
-      hpMultiplier: 1.24,
+      hpMultiplier: 1.32,
       radiusGrowth: 0.16,
       growthDuration: 0.8,
       speedMultiplier: 1.09,
       summonInterval: 10.5,
       maxSummons: 3,
-      wormInterval: 1.1,
-      maxWorms: 14
+      wormInterval: 1.0,
+      maxWorms: 18,
+      overloadHpRatio: 0.35,
+      overloadMaxWorms: 22
     },
 
     // 顽固奶皮护甲与克制版深渊噬魂配置
@@ -1891,8 +1927,8 @@
       molt_mine: {
         cooldown: 7.2,
         frenzyCooldown: 5.8,
-        mineCountNormal: 3,
-        mineCountFrenzy: 4,
+        mineCountNormal: 4,
+        mineCountFrenzy: 5,
         dropInterval: 0.30,
         armDelay: 0.45,
         fuseDuration: 3.2,
@@ -1945,7 +1981,7 @@
         frenzyShrinkSpeed: 255,
         orbCount: 14,
         gapCount: 2,
-        gapWidthDeg: 48,
+        gapWidthDeg: 40,
         orbRadius: 13,
         damage: 84,
         rotSpeed: 0.28,
@@ -1955,21 +1991,56 @@
       // 10. 深渊裂隙·猩瞳十字裁决（仅深渊二阶段释放）
       abyss_rift: {
         onlyAbyssPhase: true,      // 仅深渊二阶段释放
-        cooldown: 11.5,
-        frenzyCooldown: 9.0,
-        riftCount: 3,              // 在战场/玩家周围撕开 3 道深渊裂隙
+        cooldown: 14.5,            // 经 nightmare cooldown 0.76x 后 11.0s，满坡度约 5.6s
+        frenzyCooldown: 12.2,      // 经 0.76x 后 9.27s，满坡度约 4.7s
+        riftCount: 5,              // 环布 5 道深渊裂隙（留清晰走位扇区）
         spawnDistMin: 180,
         spawnDistMax: 340,
-        warnDuration: 1.05,        // 猩红竖瞳凝视预警 1.05s（足够看清走位）
-        activeDuration: 0.90,      // 十字紫电光束持续 0.90s
-        crossLength: 780,          // 十字光束总长
-        crossWidth: 34,            // 光束宽度
+        warnDuration: 1.05,        // 猩红竖瞳凝视预警 1.05s（下限 0.62s）
+        activeDuration: 1.35,      // 十字紫电光束持续 1.35s
+        crossLength: 620,          // 经 nightmare range 1.25x 后约 775px
+        crossWidth: 28,            // 经 nightmare range 1.25x 后约 35px
         damage: 96,                // 裂隙光束单跳伤害（走轨道 2 isBeam: true，可被糖衣格挡 1 次）
         tickInterval: 0.34,
-        orbCount: 4,               // 光束爆发瞬间向斜 45° 四向迸射 4 颗慢速紫星弹
+        orbCount: 5,               // 光束爆发瞬间向斜向迸射 5 颗慢速紫星弹
         orbSpeed: 235,
         orbDamage: 48,
-        orbRadius: 12
+        orbRadius: 10              // 经 1.25x 后 12.5px
+      },
+      // 11. 猩瞳·天罚落雷阵（仅深渊二阶段：3 波追击落雷收束，每波留缺口）
+      abyss_judgement: {
+        onlyAbyssPhase: true,
+        cooldown: 16.5,            // 经 0.76x 后 12.5s，满坡度约 6.4s
+        frenzyCooldown: 14.0,      // 经 0.76x 后 10.6s，满坡度约 5.4s
+        waveCounts: [3, 4, 5],
+        waveInterval: 0.58,
+        warnDuration: 1.05,        // 实际预警下限 0.72s，确保基础移速也能切出圈外
+        radius: 68,                // 经 nightmare range 1.25x 后 85px（直径 170px）
+        damage: 108,
+        poolDuration: 2.0,
+        poolDamage: 32,
+        orbCount: 3,               // 每雷迸射 3 颗紫星，保留穿插通道
+        orbSpeed: 215,
+        orbDamage: 44,
+        orbRadius: 9               // 经 1.25x 后 11.25px
+      },
+      // 12. 深渊日食·万瞳星陨（仅深渊二阶段：头/中/尾错拍震波 + 留缝双环紫星 + 收缩毒牙笼）
+      abyss_eclipse: {
+        onlyAbyssPhase: true,
+        cooldown: 19.5,            // 经 0.76x 后 14.8s，满坡度约 7.6s
+        frenzyCooldown: 16.8,      // 经 0.76x 后 12.8s，满坡度约 6.5s
+        warnDuration: 1.25,        // 实际预警下限 0.82s
+        waveDamage: 44,
+        waveSpeeds: [340, 300, 260],
+        orbRingCount: 12,
+        orbSpeed: 255,
+        orbDamage: 50,
+        orbRadius: 10,             // 经 1.25x 后 12.5px
+        cageDelay: 1.35,
+        cageStartRadius: 380,
+        cageMinRadius: 58,
+        cageGapWidthDeg: 46,
+        cageDamage: 88
       }
     },
 

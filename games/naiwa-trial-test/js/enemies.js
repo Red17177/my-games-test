@@ -4390,6 +4390,8 @@
     ep.dogPoopOwner = boss;
     ep.slowDuration = slowDur;
     ep.slowFactor = slowSpeedFactor;
+    ep.spinAngle = Math.random() * TWO_PI;
+    ep.spinSpeed = (Math.cos(aimAngle) >= 0 ? 1 : -1) * 11;
     tagHazardSource(ep, boss, '奶屎炸弹');
     return ep;
   }

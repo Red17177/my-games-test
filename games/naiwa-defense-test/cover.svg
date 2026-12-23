@@ -1,0 +1,381 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <!-- 天空与草地软陶渐变 -->
+    <linearGradient id="nd-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8be0ff" />
+      <stop offset="58%" stop-color="#d4f6ff" />
+      <stop offset="100%" stop-color="#fff8d6" />
+    </linearGradient>
+    <linearGradient id="nd-hill-far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9be372" />
+      <stop offset="100%" stop-color="#68be47" />
+    </linearGradient>
+    <linearGradient id="nd-meadow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#88dd5d" />
+      <stop offset="55%" stop-color="#69c347" />
+      <stop offset="100%" stop-color="#4ba032" />
+    </linearGradient>
+    <linearGradient id="nd-road" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fae5b4" />
+      <stop offset="55%" stop-color="#f0ce8c" />
+      <stop offset="100%" stop-color="#dfb267" />
+    </linearGradient>
+
+    <!-- 奶蛙软陶身体渐变 -->
+    <radialGradient id="nd-naiwa-body" cx="38%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#fff49a" />
+      <stop offset="45%" stop-color="#ffd542" />
+      <stop offset="85%" stop-color="#f7a81e" />
+      <stop offset="100%" stop-color="#dd840f" />
+    </radialGradient>
+    <radialGradient id="nd-naiwa-belly" cx="45%" cy="35%" r="68%">
+      <stop offset="0%" stop-color="#fffcf0" />
+      <stop offset="70%" stop-color="#fae9c8" />
+      <stop offset="100%" stop-color="#ebd0a2" />
+    </radialGradient>
+    <linearGradient id="nd-naiwa-hand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#b58d3c" />
+      <stop offset="55%" stop-color="#6e5b37" />
+      <stop offset="100%" stop-color="#4e4024" />
+    </linearGradient>
+
+    <!-- 黄金圣衣与红披风渐变 -->
+    <linearGradient id="nd-gold-armor" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff8bf" />
+      <stop offset="35%" stop-color="#ffd247" />
+      <stop offset="72%" stop-color="#d89214" />
+      <stop offset="100%" stop-color="#8c5406" />
+    </linearGradient>
+    <linearGradient id="nd-cape-red" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff5a4d" />
+      <stop offset="55%" stop-color="#d62828" />
+      <stop offset="100%" stop-color="#8f1212" />
+    </linearGradient>
+    <radialGradient id="nd-lightning-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+      <stop offset="40%" stop-color="#ffe45c" stop-opacity="0.82" />
+      <stop offset="100%" stop-color="#ff9900" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- 水瓶冰水与射手箭矢渐变 -->
+    <linearGradient id="nd-water-wave" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9" />
+      <stop offset="30%" stop-color="#7ee8ff" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#2299ee" stop-opacity="0.72" />
+    </linearGradient>
+    <linearGradient id="nd-arrow-beam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fff6a1" stop-opacity="0.15" />
+      <stop offset="65%" stop-color="#ffd542" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="1" />
+    </linearGradient>
+    <linearGradient id="nd-urn" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff4db" />
+      <stop offset="60%" stop-color="#e5caa0" />
+      <stop offset="100%" stop-color="#b99666" />
+    </linearGradient>
+    <!-- 软陶高光与双层盲盒台座 -->
+    <linearGradient id="nd-pedestal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffdf4" />
+      <stop offset="55%" stop-color="#f0d9ae" />
+      <stop offset="100%" stop-color="#c9a36a" />
+    </linearGradient>
+    <radialGradient id="nd-sunburst" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fffce0" stop-opacity="0.92" />
+      <stop offset="52%" stop-color="#ffe173" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#ffd23f" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="nd-laugh-aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff9b8" stop-opacity="0.85" />
+      <stop offset="65%" stop-color="#ffd54f" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#ffd54f" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- 背景天空与阳光云朵 -->
+  <rect width="640" height="360" fill="url(#nd-sky)" />
+  <circle cx="548" cy="54" r="34" fill="#fff7b8" opacity="0.85" />
+  <circle cx="548" cy="54" r="22" fill="#ffe169" />
+
+  <!-- 远景柔和软陶云 -->
+  <g fill="#ffffff" opacity="0.9">
+    <ellipse cx="96" cy="54" rx="34" ry="15" />
+    <ellipse cx="118" cy="48" rx="24" ry="14" />
+    <ellipse cx="74" cy="56" rx="20" ry="11" />
+    <ellipse cx="330" cy="42" rx="38" ry="14" />
+    <ellipse cx="356" cy="38" rx="22" ry="13" />
+    <ellipse cx="305" cy="46" rx="18" ry="10" />
+  </g>
+
+  <!-- 远方黄金神殿剪影 -->
+  <g opacity="0.52" fill="#f7dca4">
+    <rect x="404" y="66" width="84" height="8" rx="3" />
+    <polygon points="400,68 446,45 492,68" />
+    <rect x="412" y="74" width="9" height="44" rx="2" />
+    <rect x="431" y="74" width="9" height="44" rx="2" />
+    <rect x="451" y="74" width="9" height="44" rx="2" />
+    <rect x="470" y="74" width="9" height="44" rx="2" />
+  </g>
+
+  <!-- 远山与主草坪 -->
+  <path d="M0,126 Q140,86 280,118 T640,104 L640,360 L0,360 Z" fill="url(#nd-hill-far)" />
+  <path d="M0,148 Q180,122 360,142 T640,130 L640,360 L0,360 Z" fill="url(#nd-meadow)" />
+
+  <!-- 草坪上的装饰小花与饼干/奶酪道具 -->
+  <g opacity="0.85">
+    <circle cx="48" cy="176" r="4" fill="#fff6c4" /><circle cx="48" cy="176" r="1.8" fill="#f5a623" />
+    <circle cx="292" cy="160" r="4.5" fill="#ffd1dc" /><circle cx="292" cy="160" r="2" fill="#ffe156" />
+    <circle cx="595" cy="318" r="4.5" fill="#fff6c4" /><circle cx="595" cy="318" r="2" fill="#f5a623" />
+    <circle cx="72" cy="328" r="4" fill="#d4f6ff" /><circle cx="72" cy="328" r="1.8" fill="#ffca28" />
+  </g>
+
+  <!-- 奶油松树与小饼干场景道具 -->
+  <g transform="translate(566, 134)">
+    <ellipse cx="0" cy="24" rx="18" ry="6" fill="#3a7d25" opacity="0.45" />
+    <rect x="-5" y="10" width="10" height="14" rx="3" fill="#9c6631" />
+    <ellipse cx="0" cy="6" rx="20" ry="12" fill="#4cb548" />
+    <ellipse cx="0" cy="-5" rx="15" ry="10" fill="#6ad15d" />
+    <ellipse cx="0" cy="-14" rx="10" ry="7" fill="#fff7e2" />
+  </g>
+  <g transform="translate(382, 316)">
+    <ellipse cx="0" cy="14" rx="24" ry="7" fill="#377822" opacity="0.45" />
+    <rect x="-20" y="-4" width="40" height="18" rx="7" fill="#f4b956" stroke="#c98524" stroke-width="2" />
+    <circle cx="-9" cy="4" r="2.2" fill="#b8721b" />
+    <circle cx="0" cy="8" r="2.2" fill="#b8721b" />
+    <circle cx="10" cy="3" r="2.2" fill="#b8721b" />
+  </g>
+
+  <!-- 蜿蜒草地小道（带柔和土边与中线） -->
+  <path d="M-20,275 C70,272 95,184 195,196 C295,208 292,296 402,282 C486,271 482,208 552,216"
+        fill="none" stroke="#c5944d" stroke-width="76" stroke-linecap="round" />
+  <path d="M-20,275 C70,272 95,184 195,196 C295,208 292,296 402,282 C486,271 482,208 552,216"
+        fill="none" stroke="url(#nd-road)" stroke-width="64" stroke-linecap="round" />
+  <path d="M-10,275 C74,271 100,188 195,196 C295,208 292,296 402,282 C486,271 482,208 548,216"
+        fill="none" stroke="#fff4d2" stroke-width="4" stroke-dasharray="12 16" stroke-linecap="round" opacity="0.7" />
+
+  <!-- ==================== 左侧上：射手座萌系奶蛙炮塔（双层盲盒台座 + 齐射金箭） ==================== -->
+  <g transform="translate(268, 128)">
+    <!-- 软陶双层盲盒台座与铭牌 -->
+    <ellipse cx="0" cy="36" rx="37" ry="13" fill="#3a7d25" opacity="0.44" />
+    <ellipse cx="0" cy="33" rx="33" ry="10.5" fill="#c79e61" />
+    <ellipse cx="0" cy="29" rx="30" ry="9.5" fill="url(#nd-pedestal)" stroke="#c7a265" stroke-width="1.8" />
+    <ellipse cx="0" cy="36" rx="9" ry="5.5" fill="#fff7e2" stroke="#a67c44" stroke-width="1.1" />
+    <text x="0" y="39" text-anchor="middle" font-size="8.5" font-weight="900" fill="#7a5220">♐</text>
+    <!-- 背后箭筒 -->
+    <g transform="rotate(-26 -14 -4)">
+      <rect x="-24" y="-22" width="12" height="28" rx="4" fill="#9c5a2b" stroke="#693814" stroke-width="1.6" />
+      <polygon points="-22,-22 -26,-30 -18,-25" fill="#fff3d6" />
+      <polygon points="-16,-22 -14,-31 -11,-23" fill="#ff8266" />
+    </g>
+    <!-- 奶蛙软陶躯干 -->
+    <path d="M-21,24 C-26,4 -18,-26 0,-26 C18,-26 26,4 21,24 C15,31 -15,31 -21,24 Z" fill="url(#nd-naiwa-body)" />
+    <ellipse cx="2" cy="11" rx="14" ry="12" fill="url(#nd-naiwa-belly)" />
+    <!-- 小鸭脚 -->
+    <ellipse cx="-10" cy="28" rx="8" ry="3.5" fill="url(#nd-naiwa-hand)" />
+    <ellipse cx="10" cy="28" rx="8" ry="3.5" fill="url(#nd-naiwa-hand)" />
+    <!-- 印第安羽毛头带 -->
+    <path d="M-17,-15 Q0,-22 17,-14" fill="none" stroke="#d98932" stroke-width="5.5" stroke-linecap="round" />
+    <path d="M-15,-15 Q0,-21 15,-14" fill="none" stroke="#fff2b2" stroke-width="2" stroke-dasharray="3 4" />
+    <path d="M-13,-18 C-23,-30 -24,-39 -15,-34 C-10,-31 -9,-23 -11,-18 Z" fill="#ff7657" />
+    <path d="M-8,-20 C-15,-34 -12,-42 -5,-36 C-2,-33 -3,-25 -6,-20 Z" fill="#63c5ff" />
+    <!-- 绿色大眼与专注微笑 -->
+    <circle cx="-6" cy="-7" r="4.6" fill="#77c677" />
+    <circle cx="-5.2" cy="-7" r="2.7" fill="#1f241c" />
+    <circle cx="-6.3" cy="-8.2" r="1.1" fill="#ffffff" />
+    <circle cx="8" cy="-7" r="4.6" fill="#77c677" />
+    <circle cx="8.8" cy="-7" r="2.7" fill="#1f241c" />
+    <circle cx="7.7" cy="-8.2" r="1.1" fill="#ffffff" />
+    <path d="M-2,0 Q2,3 6,0" fill="none" stroke="#6c4518" stroke-width="1.8" stroke-linecap="round" />
+    <!-- 拉满的长弓指向左下狮子 Boss -->
+    <g transform="translate(-8, 8) rotate(138)">
+      <path d="M6,-24 Q24,0 6,24" fill="none" stroke="#8c4e1c" stroke-width="4.2" stroke-linecap="round" />
+      <line x1="6" y1="-22" x2="-4" y2="0" stroke="#fff4d2" stroke-width="1.5" />
+      <line x1="6" y1="22" x2="-4" y2="0" stroke="#fff4d2" stroke-width="1.5" />
+      <line x1="-4" y1="0" x2="26" y2="0" stroke="#ffd542" stroke-width="2.6" stroke-linecap="round" />
+      <polygon points="24,-5 34,0 24,5" fill="#fff5a8" stroke="#d9890b" stroke-width="1" />
+    </g>
+  </g>
+
+  <!-- 射手座射出的金色穿云箭特效（飞向黄金狮子） -->
+  <g transform="translate(216, 174) rotate(148)">
+    <rect x="-54" y="-4" width="54" height="8" rx="4" fill="url(#nd-arrow-beam)" />
+    <line x1="-18" y1="0" x2="24" y2="0" stroke="#fff4a8" stroke-width="3.2" stroke-linecap="round" />
+    <polygon points="20,-6 34,0 20,6" fill="#ffffff" stroke="#f5a623" stroke-width="1.5" />
+    <circle cx="6" cy="-8" r="2.5" fill="#fff4a8" />
+    <circle cx="-12" cy="9" r="2" fill="#ffd542" />
+  </g>
+
+  <!-- ==================== 中下方：水瓶座萌系奶蛙炮塔（双层盲盒台座 + 倾泻冰水波） ==================== -->
+  <g transform="translate(318, 286)">
+    <ellipse cx="0" cy="36" rx="37" ry="13" fill="#377822" opacity="0.45" />
+    <ellipse cx="0" cy="33" rx="33" ry="10.5" fill="#c79e61" />
+    <ellipse cx="0" cy="29" rx="30" ry="9.5" fill="url(#nd-pedestal)" stroke="#c7a265" stroke-width="1.8" />
+    <ellipse cx="0" cy="36" rx="9" ry="5.5" fill="#fff7e2" stroke="#a67c44" stroke-width="1.1" />
+    <text x="0" y="39" text-anchor="middle" font-size="8.5" font-weight="900" fill="#7a5220">♒</text>
+    <!-- 奶蛙软陶躯干 -->
+    <path d="M-21,24 C-26,3 -18,-26 0,-26 C18,-26 26,3 21,24 C15,31 -15,31 -21,24 Z" fill="url(#nd-naiwa-body)" />
+    <ellipse cx="0" cy="11" rx="14" ry="12" fill="url(#nd-naiwa-belly)" />
+    <ellipse cx="-10" cy="28" rx="8" ry="3.5" fill="url(#nd-naiwa-hand)" />
+    <ellipse cx="10" cy="28" rx="8" ry="3.5" fill="url(#nd-naiwa-hand)" />
+    <!-- 天蓝色围巾 -->
+    <path d="M-16,-1 Q0,7 17,-2 Q19,4 14,7 Q0,13 -16,5 Z" fill="#5ec4f7" stroke="#2c8ec4" stroke-width="1.4" />
+    <path d="M13,1 C24,3 29,11 24,16 C19,14 14,9 12,5 Z" fill="#46b2ec" />
+    <!-- 大眼与呆萌笑 -->
+    <circle cx="-7" cy="-9" r="4.6" fill="#77c677" />
+    <circle cx="-7.5" cy="-9" r="2.6" fill="#1f241c" />
+    <circle cx="-8.6" cy="-10.2" r="1.1" fill="#ffffff" />
+    <circle cx="7" cy="-9" r="4.6" fill="#77c677" />
+    <circle cx="6.5" cy="-9" r="2.6" fill="#1f241c" />
+    <circle cx="5.4" cy="-10.2" r="1.1" fill="#ffffff" />
+    <path d="M-3,-2 Q0,1 3,-2" fill="none" stroke="#6c4518" stroke-width="1.8" stroke-linecap="round" />
+    <!-- 双手托着倾倒的水瓶陶罐 -->
+    <g transform="translate(-22, 4) rotate(-36)">
+      <ellipse cx="0" cy="0" rx="13" ry="15" fill="url(#nd-urn)" stroke="#a37c4c" stroke-width="1.8" />
+      <path d="M-11,-3 Q0,2 11,-3" fill="none" stroke="#45a8e6" stroke-width="2.4" />
+      <path d="M-11,4 Q0,9 11,4" fill="none" stroke="#45a8e6" stroke-width="2.2" />
+      <ellipse cx="0" cy="-14" rx="9" ry="4" fill="#d9bc8e" stroke="#997343" stroke-width="1.6" />
+    </g>
+  </g>
+
+  <!-- 水瓶座喷射的冰水波浪特效（冲向黄金狮子） -->
+  <g>
+    <path d="M286,274 C252,262 232,250 198,256 C222,272 252,286 286,282 Z" fill="url(#nd-water-wave)" />
+    <path d="M282,278 C246,274 224,266 192,272" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.85" />
+    <circle cx="212" cy="250" r="4.5" fill="#9cf0ff" />
+    <circle cx="236" cy="246" r="3.2" fill="#ffffff" opacity="0.9" />
+    <circle cx="194" cy="264" r="5" fill="#5fd3ff" opacity="0.85" />
+    <circle cx="222" cy="278" r="3.5" fill="#b8f4ff" />
+  </g>
+
+  <!-- ==================== 左中路面：披红披风的黄金狮子座 Boss 气势冲来 ==================== -->
+  <g transform="translate(136, 224)">
+    <!-- 地面冲锋尘土与投影 -->
+    <ellipse cx="4" cy="54" rx="46" ry="14" fill="#8f652c" opacity="0.42" />
+    <circle cx="-44" cy="48" r="9" fill="#fff3d1" opacity="0.65" />
+    <circle cx="-56" cy="42" r="6" fill="#fff3d1" opacity="0.5" />
+
+    <!-- 背后翻飞的烈焰红披风 -->
+    <path d="M-10,-8 C-46,-18 -72,4 -74,34 C-54,28 -36,36 -16,32 Z" fill="url(#nd-cape-red)" stroke="#7a0d0d" stroke-width="2" />
+    <path d="M-14,0 C-42,-4 -56,12 -58,28" fill="none" stroke="#ff8678" stroke-width="2.2" opacity="0.65" />
+
+    <!-- 黄金圣衣腿甲 -->
+    <rect x="-22" y="24" width="16" height="24" rx="6" fill="url(#nd-gold-armor)" stroke="#8c5406" stroke-width="2" />
+    <rect x="6" y="22" width="16" height="24" rx="6" transform="rotate(-14 14 34)" fill="url(#nd-gold-armor)" stroke="#8c5406" stroke-width="2" />
+
+    <!-- 黄金狮子胸甲与厚重肩甲 -->
+    <path d="M-28,26 C-32,-2 -24,-14 0,-14 C24,-14 32,-2 28,26 C18,34 -18,34 -28,26 Z" fill="url(#nd-gold-armor)" stroke="#8c5406" stroke-width="2.2" />
+    <!-- 胸甲雕纹与青蓝宝石 -->
+    <path d="M-18,0 L0,10 L18,0" fill="none" stroke="#8c5406" stroke-width="2" />
+    <polygon points="0,4 6,11 0,18 -6,11" fill="#46d8ff" stroke="#186c8c" stroke-width="1.5" />
+    <!-- 左右霸气肩甲 -->
+    <path d="M-36,-6 C-38,-20 -18,-22 -14,-8 C-20,-2 -28,0 -36,-6 Z" fill="url(#nd-gold-armor)" stroke="#8c5406" stroke-width="2" />
+    <path d="M14,-8 C18,-22 38,-20 36,-6 C28,0 20,-2 14,-8 Z" fill="url(#nd-gold-armor)" stroke="#8c5406" stroke-width="2" />
+
+    <!-- 黄金狮子头盔与内侧奶蛙脸 -->
+    <circle cx="0" cy="-26" r="24" fill="url(#nd-naiwa-body)" />
+    <!-- 头盔鬃毛王冠 -->
+    <path d="M-26,-24 C-32,-42 -22,-54 -12,-46 C-8,-58 8,-58 12,-46 C22,-54 32,-42 26,-24 C22,-32 14,-36 0,-36 C-14,-36 -22,-32 -26,-24 Z"
+          fill="url(#nd-gold-armor)" stroke="#8c5406" stroke-width="2" />
+    <!-- 护颊 -->
+    <path d="M-25,-25 C-28,-14 -22,-8 -14,-10 L-16,-24 Z" fill="url(#nd-gold-armor)" stroke="#8c5406" stroke-width="1.6" />
+    <path d="M25,-25 C28,-14 22,-8 14,-10 L16,-24 Z" fill="url(#nd-gold-armor)" stroke="#8c5406" stroke-width="1.6" />
+    <!-- 额头青蓝菱形宝石 -->
+    <polygon points="0,-49 6,-40 0,-32 -6,-40" fill="#4de2ff" stroke="#186e8f" stroke-width="1.5" />
+    <!-- 威严又萌的绿眼与微扬嘴 -->
+    <circle cx="-8" cy="-23" r="4.6" fill="#77c677" />
+    <circle cx="-7" cy="-23" r="2.7" fill="#1e221b" />
+    <circle cx="-8.2" cy="-24.2" r="1.1" fill="#ffffff" />
+    <circle cx="8" cy="-23" r="4.6" fill="#77c677" />
+    <circle cx="9" cy="-23" r="2.7" fill="#1e221b" />
+    <circle cx="7.8" cy="-24.2" r="1.1" fill="#ffffff" />
+    <path d="M-5,-14 Q0,-11 6,-15" fill="none" stroke="#6c4518" stroke-width="2" stroke-linecap="round" />
+
+    <!-- 闪电光速拳右臂 -->
+    <circle cx="38" cy="8" r="24" fill="url(#nd-lightning-glow)" />
+    <circle cx="36" cy="8" r="11" fill="url(#nd-gold-armor)" stroke="#8c5406" stroke-width="2" />
+    <!-- 闪电弧光 -->
+    <polyline points="26,-8 38,-2 33,5 48,11 40,18 52,24" fill="none" stroke="#fff7a8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+    <polyline points="42,-12 48,-3 43,2 56,5" fill="none" stroke="#ffd23f" stroke-width="2" stroke-linecap="round" />
+  </g>
+
+  <!-- ==================== 右侧终点：捧腹大笑的软陶奶蛙（还原参考图动作） ==================== -->
+  <g transform="translate(546, 206)">
+    <!-- 温暖欢乐光晕与圣殿光芒 -->
+    <circle cx="0" cy="-6" r="88" fill="url(#nd-sunburst)" />
+    <circle cx="0" cy="-6" r="76" fill="url(#nd-laugh-aura)" />
+    <g transform="translate(0,-6)" fill="#fff8c4" opacity="0.22">
+      <polygon points="0,0 -12,-92 12,-92"/>
+      <polygon points="0,0 -12,-92 12,-92" transform="rotate(45)"/>
+      <polygon points="0,0 -12,-92 12,-92" transform="rotate(90)"/>
+      <polygon points="0,0 -12,-92 12,-92" transform="rotate(135)"/>
+      <polygon points="0,0 -12,-92 12,-92" transform="rotate(180)"/>
+      <polygon points="0,0 -12,-92 12,-92" transform="rotate(225)"/>
+      <polygon points="0,0 -12,-92 12,-92" transform="rotate(270)"/>
+      <polygon points="0,0 -12,-92 12,-92" transform="rotate(315)"/>
+    </g>
+    <!-- 终点草垫与投影 -->
+    <ellipse cx="2" cy="64" rx="52" ry="15" fill="#9a7236" opacity="0.38" />
+    <ellipse cx="2" cy="58" rx="46" ry="13" fill="#fff5d4" stroke="#e4b657" stroke-width="2.5" />
+
+    <!-- 双腿（站稳微屈） -->
+    <path d="M-26,34 L-28,58 C-34,62 -20,64 -10,60 L-10,36 Z" fill="url(#nd-naiwa-body)" />
+    <path d="M12,34 L14,58 C22,63 36,61 30,56 L26,34 Z" fill="url(#nd-naiwa-body)" />
+    <ellipse cx="-22" cy="59" rx="11" ry="4" fill="url(#nd-naiwa-hand)" />
+    <ellipse cx="24" cy="59" rx="11" ry="4" fill="url(#nd-naiwa-hand)" />
+
+    <!-- 略微前倾圆润软陶奶蛙身体 -->
+    <path d="M-40,36 C-52,6 -42,-44 -14,-56 C14,-66 42,-44 46,-4 C50,30 34,48 0,48 C-24,48 -36,44 -40,36 Z"
+          fill="url(#nd-naiwa-body)" />
+    <!-- 软陶高光 -->
+    <ellipse cx="14" cy="-34" rx="14" ry="8" transform="rotate(24 14 -34)" fill="#fffab8" opacity="0.58" />
+    <!-- 奶油大圆肚 -->
+    <ellipse cx="-6" cy="14" rx="31" ry="26" fill="url(#nd-naiwa-belly)" />
+
+    <!-- 弯腰捧腹的双臂与深橄榄棕五指小手（紧捂肚皮） -->
+    <path d="M-36,-10 C-48,8 -42,24 -18,26" fill="none" stroke="#f4b62b" stroke-width="14" stroke-linecap="round" />
+    <path d="M28,-4 C36,14 26,26 4,26" fill="none" stroke="#f2ae24" stroke-width="14" stroke-linecap="round" />
+    <!-- 左手捂肚 -->
+    <g transform="translate(-14, 24) rotate(8)">
+      <ellipse cx="0" cy="0" rx="10" ry="7" fill="url(#nd-naiwa-hand)" />
+      <rect x="6" y="-5" width="8" height="3.2" rx="1.6" fill="#594a2b" />
+      <rect x="7" y="-1" width="9" height="3.2" rx="1.6" fill="#594a2b" />
+      <rect x="6" y="3" width="8" height="3.2" rx="1.6" fill="#594a2b" />
+    </g>
+    <!-- 右手捂肚 -->
+    <g transform="translate(8, 25) rotate(-8)">
+      <ellipse cx="0" cy="0" rx="10" ry="7" fill="url(#nd-naiwa-hand)" />
+      <rect x="-14" y="-5" width="8" height="3.2" rx="1.6" fill="#594a2b" />
+      <rect x="-16" y="-1" width="9" height="3.2" rx="1.6" fill="#594a2b" />
+      <rect x="-14" y="3" width="8" height="3.2" rx="1.6" fill="#594a2b" />
+    </g>
+
+    <!-- 眯成弯月的笑眼 -->
+    <path d="M-34,-36 Q-27,-42 -21,-35" fill="none" stroke="#362411" stroke-width="3.2" stroke-linecap="round" />
+    <path d="M-12,-39 Q-3,-46 5,-38" fill="none" stroke="#362411" stroke-width="3.2" stroke-linecap="round" />
+
+    <!-- 标志性张大嘴露白牙捧腹大笑 -->
+    <g transform="translate(-16, -24) rotate(-8)">
+      <path d="M-15,-4 Q0,-8 15,-2 C15,16 6,24 -4,23 C-14,22 -18,10 -15,-4 Z" fill="#3a1414" stroke="#6d351a" stroke-width="1.8" />
+      <!-- 上排白牙 -->
+      <path d="M-13,-3 Q0,-6 13,-1 L11,4 Q0,1 -11,3 Z" fill="#ffffff" />
+      <!-- 下排白牙与小舌头 -->
+      <ellipse cx="-2" cy="14" rx="7" ry="4.5" fill="#b84a4a" />
+      <path d="M-9,17 Q-2,21 6,16 L5,19 Q-2,23 -8,20 Z" fill="#ffffff" />
+    </g>
+
+    <!-- 飞舞的笑声漫画弧线与星星 -->
+    <path d="M-54,-46 Q-62,-56 -52,-64" fill="none" stroke="#fff7c2" stroke-width="3" stroke-linecap="round" />
+    <path d="M-46,-54 Q-52,-62 -44,-68" fill="none" stroke="#ffd23f" stroke-width="2.5" stroke-linecap="round" />
+    <path d="M44,-44 Q54,-52 50,-64" fill="none" stroke="#fff7c2" stroke-width="3" stroke-linecap="round" />
+    <polygon points="48,-24 51,-17 58,-16 52,-11 54,-4 48,-8 42,-4 44,-11 38,-16 45,-17" fill="#ffe45e" />
+    <polygon points="-44,-18 -42,-13 -37,-12 -41,-9 -40,-4 -44,-7 -48,-4 -47,-9 -51,-12 -46,-13" fill="#ffffff" />
+  </g>
+
+  <!-- 统一左上角标题简介框（含测试版角标） -->
+  <g transform="translate(22, 20)">
+    <rect width="256" height="60" rx="16" fill="#1E1410" fill-opacity="0.86" stroke="#FFD447" stroke-opacity="0.72" stroke-width="2"/>
+    <text x="16" y="32" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="900" fill="#FFE680">保卫奶蛙</text>
+    <rect x="116" y="13" width="54" height="20" rx="10" fill="#F59E0B" />
+    <text x="143" y="27" text-anchor="middle" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="11" font-weight="900" fill="#2A1704">测试版</text>
+    <text x="16" y="49" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="11" font-weight="700" fill="#FDE68A">十二星座盲盒塔防 · 黄金圣殿保卫战</text>
+  </g>
+</svg>

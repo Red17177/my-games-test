@@ -137,8 +137,14 @@
   var NAICHONG_SKILL_IDS = [
     'antenna_grid', 'leg_stomp_wave', 'tail_sweep', 'milk_web',
     'burrow_rush', 'molt_mine', 'chaos_vortex',
-    'carapace_reflect_dash', 'shrinking_fang_cage', 'abyss_rift'
+    'carapace_reflect_dash', 'shrinking_fang_cage', 'abyss_rift',
+    'abyss_judgement', 'abyss_eclipse'
   ];
+  var scheduledEvents = [];
+  function scheduleBossEvent(delaySec, fn) {
+    if (scheduledEvents.length >= 64) scheduledEvents.shift();
+    scheduledEvents.push({ timer: Math.max(0.01, delaySec || 0.01), fn: fn });
+  }
 
   // 二阶段「十二生肖点名」严格按传统十二生肖顺序循环：鼠→牛→虎→兔→龙→蛇→马→羊→猴→鸡→狗→猪
   var ZODIAC_ROLL_CALL_ORDER = [
@@ -393,6 +399,7 @@
     zodiacSouls = [];
     abyssSouls = [];
     abyssRifts.length = 0;
+    scheduledEvents.length = 0;
     holyDescents = [];
     dragonGraceTimer = 0;
     dragonGraceNotified = false;
@@ -795,7 +802,7 @@
       enteredScreen: false,
       state: 'chase',       // 'chase' | 'windup' | 'action' | 'leap'
       stateTimer: 0,
-      attackTimer: Math.min(2.6, (bossCfg.attackCooldown || 4) * 0.65),
+      attackTimer: bossCfg.id === 'rat' ? 0.85 : Math.min(2.6, (bossCfg.attackCooldown || 4) * 0.65),
       actionDirX: 1,
       actionDirY: 0,
       actionTargetX: 0,
@@ -809,7 +816,7 @@
       splitBoost: cfgOpts.monkeyGen ? bossCfg.splitBoostDuration : 0,
       horseSprintTimer: 0,
       horseKnockbackCd: 0,
-      poopTimer: randRange(
+      poopTimer: bossCfg.id === 'dog' ? 0.65 : randRange(
         bossCfg.poopIntervalMin != null ? bossCfg.poopIntervalMin : 1.4,
         bossCfg.poopIntervalMax != null ? bossCfg.poopIntervalMax : 1.8
       ),
@@ -3134,6 +3141,118 @@
       enemy.rage = Math.min(enemy.rageMax || 100, (enemy.rage || 0) + gain);
     }
 
+    // 奶猴主动拔毛分身（1~2代首次跌破 55% 血量提前拔毛甩 1 只脆皮小猴）
+    if (enemy.bossCategory === 'zodiac' && enemy.typeId === 'monkey' && !enemy.monkeyActiveSplitDone && !enemy.isSelfDestructSummon && enemy.hp > 0 && enemy.monkeyGen <= 2) {
+      var mActThresh = (enemy.cfg && enemy.cfg.activeSplitHpRatio) || 0.55;
+      if (enemy.hp <= enemy.maxHp * mActThresh && enemy.monkeyFamily && enemy.monkeyFamily.alive < ((enemy.cfg && enemy.cfg.finalGenMaxAlive) || 22)) {
+        enemy.monkeyActiveSplitDone = true;
+        var mPlayer = global.NaiwaSkills && global.NaiwaSkills.getPlayer ? global.NaiwaSkills.getPlayer() : null;
+        if (W) {
+          W.spawnRing(enemy.x, enemy.y, (enemy.radius || 31) * 2.2, '#FACC15', 5, 0.35);
+          W.spawnFloatingText(enemy.x, enemy.y - (enemy.radius || 31) - 18, '🐵 毫毛分身！', '#FDE047', true);
+        }
+        var activeAng = enemy.animPhase + Math.random() * TWO_PI;
+        var hairClone = spawnZodiacBoss(enemy.cfg, mPlayer, null, {
+          pos: { x: enemy.x + Math.cos(activeAng) * (enemy.radius + 26), y: enemy.y + Math.sin(activeAng) * (enemy.radius + 26) },
+          radius: Math.max(18, Math.round(enemy.radius * 0.78)),
+          hp: Math.max(1, Math.round(enemy.maxHp * 0.42)),
+          speed: enemy.speed * 1.15,
+          damage: Math.round(enemy.damage * 0.8),
+          monkeyGen: Math.min(enemy.cfg.splitGenerations || 4, (enemy.monkeyGen || 0) + 1),
+          monkeyFamily: enemy.monkeyFamily,
+          isRollCallMini: enemy.isRollCallMini,
+          isFinalSummon: !!enemy.isFinalSummon,
+          silent: true,
+          skipGrace: true
+        });
+        if (hairClone) {
+          enemy.monkeyFamily.alive++;
+          hairClone.monkeyActiveSplitDone = true;
+          hairClone.splitInvulnTimer = 0.30;
+          hairClone.kbVx = Math.cos(activeAng) * 320;
+          hairClone.kbVy = Math.sin(activeAng) * 320;
+          if (mPlayer) fireSpinningCudgel(hairClone, Math.atan2(mPlayer.y - hairClone.y, mPlayer.x - hairClone.x), Math.round(hairClone.damage * 0.8), 450);
+        }
+      }
+    }
+
+    // 奶鸡 60% / 30% 血量「破晓狂啼」：外扩震环 + 召唤 2 只脆皮篮球鸡仔呼应中期奶鸽
+    if (enemy.bossCategory === 'zodiac' && enemy.typeId === 'rooster' && !enemy.isFinalSummon && !enemy.isSelfDestructSummon && !enemy.isRollCallMini && enemy.hp > 0) {
+      if (!enemy.crowTriggered) enemy.crowTriggered = {};
+      var rThresholds = (enemy.cfg && Array.isArray(enemy.cfg.crowThresholds)) ? enemy.cfg.crowThresholds : [0.60, 0.30];
+      var rRatio = enemy.hp / Math.max(1, enemy.maxHp);
+      var rPlayer = global.NaiwaSkills && global.NaiwaSkills.getPlayer ? global.NaiwaSkills.getPlayer() : null;
+      for (var cti = 0; cti < rThresholds.length; cti++) {
+        var cKey = String(rThresholds[cti]);
+        if (rRatio <= rThresholds[cti] && !enemy.crowTriggered[cKey]) {
+          enemy.crowTriggered[cKey] = true;
+          spawnSonicWave(enemy.x, enemy.y, 260, 340, Math.round(enemy.damage * 0.65), false, 8, false, { owner: enemy, ownerName: '奶鸡', skillName: '破晓狂啼' });
+          if (W) {
+            W.spawnRing(enemy.x, enemy.y, (enemy.radius || 33) * 2.5, '#FB7185', 6, 0.42);
+            W.spawnFloatingText(enemy.x, enemy.y - (enemy.radius || 33) - 18, '🐔 破晓狂啼！', '#FDA4AF', true);
+          }
+          if (rPlayer && typeof spawnBasketballChick === 'function') {
+            for (var cki = 0; cki < 2; cki++) {
+              var cka = Math.random() * TWO_PI;
+              var ck = spawnBasketballChick(enemy.x + Math.cos(cka) * 52, enemy.y + Math.sin(cka) * 52, false);
+              if (ck) { ck.maxHp = Math.min(ck.maxHp, 2600); ck.hp = ck.maxHp; }
+            }
+          }
+        }
+      }
+    }
+
+    // 深渊奶虫 P2 跌破 35% 血量：一次性「终焉超载·深渊降世」
+    if (enemy.bossCategory === 'naichong' && enemy.phase === 2 && !enemy.abyssOverloaded && enemy.hp > 0) {
+      var abCfg = (enemy.cfg && enemy.cfg.abyss) || {};
+      var ovRatio = abCfg.overloadHpRatio != null ? abCfg.overloadHpRatio : 0.35;
+      if (enemy.hp <= enemy.maxHp * ovRatio) {
+        enemy.abyssOverloaded = true;
+        var ovPlayer = global.NaiwaSkills && global.NaiwaSkills.getPlayer ? global.NaiwaSkills.getPlayer() : null;
+        var ovX = ovPlayer ? ovPlayer.x : enemy.x;
+        var ovY = ovPlayer ? ovPlayer.y : enemy.y;
+        var ovBounds = getWorldBoundsPad(140);
+        var ovRiftCfg = (enemy.cfg && enemy.cfg.skills && enemy.cfg.skills.abyss_rift) || {};
+        // 超载六道裂隙直接替换旧裂隙并遵守同场 6 道上限，杜绝 11 束十字封死全图
+        abyssRifts.length = 0;
+        for (var ovi = 0; ovi < 6; ovi++) {
+          var ovAng = (TWO_PI / 6) * ovi + Math.random() * 0.18;
+          var ovDist = randRange(195, 360);
+          abyssRifts.push({
+            x: clamp(ovX + Math.cos(ovAng) * ovDist, ovBounds.minX, ovBounds.maxX),
+            y: clamp(ovY + Math.sin(ovAng) * ovDist, ovBounds.minY, ovBounds.maxY),
+            rot: ovAng + 0.35,
+            state: 'warn',
+            timer: 1.25,
+            maxWarn: 1.25,
+            activeTimer: 1.45,
+            maxActive: 1.45,
+            tickTimer: 0,
+            firedOrbs: false,
+            crossLength: ovRiftCfg.crossLength || 775,
+            crossWidth: ovRiftCfg.crossWidth || 35,
+            damage: 98,
+            tickInterval: ovRiftCfg.tickInterval || 0.34,
+            orbCount: ovRiftCfg.orbCount || 5,
+            orbSpeed: ovRiftCfg.orbSpeed || 235,
+            orbDamage: ovRiftCfg.orbDamage || 48,
+            orbRadius: ovRiftCfg.orbRadius || 12.5,
+            ownerName: '深渊奶虫',
+            dead: false
+          });
+        }
+        if (ovPlayer) spawnNaichongSummon(enemy, ovPlayer);
+        if (W) {
+          W.spawnRing(enemy.x, enemy.y, 680, '#E879F9', 12, 0.9);
+          W.spawnFloatingText(enemy.x, enemy.y - (enemy.headRadius || 108) - 28, '☠️ 终焉超载！六道深渊裂隙！', '#F0ABFC', true);
+        }
+        if (callbacks.onScreenShake) callbacks.onScreenShake(20);
+        if (callbacks.onAlert) {
+          callbacks.onAlert('☠️ 终焉超载', '深渊奶虫狂暴觉醒！六道十字裂隙撕裂战场！', '保持S形走位切出红瞳预警区，破甲虚弱是最后翻盘窗口！', 'phase2_crimson');
+        }
+      }
+    }
+
     // 检查中期大 Boss「奶鸽」是否跌破 50% 血量转入【二阶段：圣翼觉醒】
     if (enemy.bossCategory === 'mid_naige' && enemy.phase === 1 && enemy.hp > 0) {
       var nThreshold = (enemy.cfg && enemy.cfg.phase2Threshold) || 0.5;
@@ -3430,9 +3549,18 @@
     var spdStep = (boss.cfg && boss.cfg.splitSpeedStep != null) ? boss.cfg.splitSpeedStep : 0.09;
     var spdCap = (boss.cfg && boss.cfg.splitSpeedCap != null) ? boss.cfg.splitSpeedCap : 1.38;
     var childSpeed = baseSpd * Math.min(spdCap, 1 + spdStep * gen);
-    family.alive += 2;
-    for (var i = 0; i < 2; i++) {
-      var angle = boss.animPhase + i * Math.PI;
+    var isFinalGen = (gen >= (boss.cfg.splitGenerations || 4));
+    var maxAliveCap = (boss.cfg && boss.cfg.finalGenMaxAlive) || 22;
+    var splitCount = isFinalGen
+      ? Math.min((boss.cfg && boss.cfg.finalGenSplitCount) || 3, Math.max(family.alive === 0 ? 2 : 0, maxAliveCap - family.alive))
+      : 2;
+    if (splitCount <= 0) return family.alive > 0;
+    if (isFinalGen && W) {
+      W.spawnFloatingText(boss.x, boss.y - boss.radius - 16, '🐒 末代猴潮 ×' + splitCount + '！', '#FB7185', true);
+    }
+    var spawnedCount = 0;
+    for (var i = 0; i < splitCount; i++) {
+      var angle = boss.animPhase + i * (TWO_PI / splitCount);
       var child = spawnZodiacBoss(boss.cfg, player, null, {
         pos: { x: boss.x + Math.cos(angle) * childRadius, y: boss.y + Math.sin(angle) * childRadius },
         radius: childRadius,
@@ -3448,6 +3576,8 @@
         skipGrace: true
       });
       if (child) {
+        family.alive++;
+        spawnedCount++;
         child.splitGen = gen;
         var invulnByGen = boss.cfg && Array.isArray(boss.cfg.splitInvulnByGen) ? boss.cfg.splitInvulnByGen : null;
         var invulnFallback = (boss.cfg && boss.cfg.splitInvulnDuration != null) ? boss.cfg.splitInvulnDuration : 0.40;
@@ -3462,13 +3592,18 @@
         child.kbVy = Math.sin(angle) * scatterSpd;
         if (player && !boss.isSelfDestructSummon) {
           var cAim = Math.atan2(player.y - child.y, player.x - child.x);
-          fireSpinningCudgel(child, cAim, Math.round((child.damage || 30) * 0.85), 470);
+          if (isFinalGen && boss.cfg && boss.cfg.finalGenDualCudgel) {
+            fireSpinningCudgel(child, cAim - 0.31, Math.round((child.damage || 30) * 0.78), 485);
+            fireSpinningCudgel(child, cAim + 0.31, Math.round((child.damage || 30) * 0.78), 485);
+          } else {
+            fireSpinningCudgel(child, cAim, Math.round((child.damage || 30) * 0.85), 470);
+          }
         }
+        if (boss.blastConfig) armSummonedZodiac(child, boss.blastConfig);
+        if (W) W.resolveObstacleCollision(child, child.radius);
       }
-      if (boss.blastConfig) armSummonedZodiac(child, boss.blastConfig);
-      if (W) W.resolveObstacleCollision(child, child.radius);
     }
-    return true;
+    return spawnedCount > 0 || family.alive > 0;
   }
 
   function killEnemy(enemy, elapsedSec) {
@@ -4093,7 +4228,7 @@
             var orbDamage = r.orbDamage || 46;
             var orbRadius = r.orbRadius || 10;
             for (var k = 0; k < orbCount; k++) {
-              var ang = r.rot + Math.PI * 0.25 + k * Math.PI * 0.5;
+              var ang = r.rot + Math.PI * 0.25 + k * (TWO_PI / orbCount);
               var orb = spawnEnemyProjectile(
                 r.x, r.y,
                 Math.cos(ang) * orbSpeed, Math.sin(ang) * orbSpeed,
@@ -4517,6 +4652,11 @@
     ep.leavesAcid = !!leavesAcid;
     ep.acidDur = acidDur || 4.5;
     ep.isPoisonProjectile = false;
+    ep.isDogPoopBomb = false;
+    ep.dogPoopEmpowered = false;
+    ep.dogPoopOwner = null;
+    ep.dogPoopBurstDamage = 0;
+    ep.dogPoopBurstDelay = 0;
     ep.isNightmarePurple = false;
     ep.spiralAngularVel = 0;
     ep.boomerangPhase = '';
@@ -4686,18 +4826,75 @@
     return true;
   }
 
-  function updateDogPoop(boss, dt) {
+  function spawnLandedDogPoopMine(x, y, isEmpowered, boss, fallbackOwnerName, isNightmarePurple, burstDamage, burstDelay) {
+    var mine = {
+      x: x,
+      y: y,
+      ownerName: (boss && getEnemyKillerName(boss)) || fallbackOwnerName || '奶狗'
+    };
+    if (isNightmarePurple) {
+      mine.isNightmarePurple = true;
+    }
+    if (isEmpowered) {
+      mine.isBossMine = true;
+      mine.delayedBurstTimer = burstDelay > 0 ? burstDelay : 2.6;
+      mine.burstDamage = burstDamage > 0 ? burstDamage : Math.round(((boss && boss.phase >= 2) ? 32 : 26) * ((boss && boss.zodiacAbsorbDmgMult) || 1));
+    }
+    smallPoops.push(mine);
+    while (smallPoops.length > 24) smallPoops.shift();
+    return mine;
+  }
+
+  function spawnDogPoopBomb(boss, aimAngle, targetDist, damage, isEmpowered, extraOpts) {
+    var dogCfg = (getCfg().ZODIAC_BOSSES || []).find(function (entry) { return entry.id === 'dog'; }) || {};
+    var bombSpd = 315;
+    var bombDmg = damage != null ? damage : (dogCfg.poopMineDamage != null ? dogCfg.poopMineDamage : 14);
+    var rawSlow = dogCfg.poopMineSlowFactor != null ? dogCfg.poopMineSlowFactor : 0.22;
+    var slowSpeedFactor = rawSlow <= 0.5 ? (1 - rawSlow) : rawSlow;
+    var slowDur = dogCfg.poopMineSlowDuration != null ? dogCfg.poopMineSlowDuration : 1.0;
+    var range = Math.min(440, Math.max(180, (targetDist || 220) + 35));
+    var sx = boss.x + Math.cos(aimAngle) * (boss.radius * 0.65);
+    var sy = boss.y + Math.sin(aimAngle) * (boss.radius * 0.65);
+    var isPurple = !!(extraOpts && extraOpts.isNightmarePurple);
+    var ep = spawnEnemyProjectile(
+      sx, sy,
+      Math.cos(aimAngle) * bombSpd, Math.sin(aimAngle) * bombSpd,
+      bombDmg, 9, isPurple ? '#C084FC' : '#B45309', false, 0, 'dog_poop_bomb', range
+    );
+    ep.isDogPoopBomb = true;
+    ep.isPoisonProjectile = true;
+    ep.isNightmarePurple = isPurple;
+    ep.dogPoopEmpowered = !!isEmpowered;
+    ep.dogPoopOwner = boss;
+    ep.dogPoopBurstDamage = (extraOpts && extraOpts.burstDamage) || 0;
+    ep.dogPoopBurstDelay = (extraOpts && extraOpts.burstDelay) || 0;
+    ep.slowDuration = slowDur;
+    ep.slowFactor = slowSpeedFactor;
+    ep.spinAngle = Math.random() * TWO_PI;
+    ep.spinSpeed = (Math.cos(aimAngle) >= 0 ? 1 : -1) * 11;
+    tagHazardSource(ep, boss, '奶屎炸弹');
+    return ep;
+  }
+
+  function updateDogPoop(boss, dt, player) {
     boss.poopTimer = (boss.poopTimer || 0) - dt;
     if (boss.poopTimer > 0) return;
     var dCfg = (boss && boss.cfg) || {};
-    var minInt = dCfg.poopIntervalMin != null ? dCfg.poopIntervalMin : 2.0;
-    var maxInt = dCfg.poopIntervalMax != null ? dCfg.poopIntervalMax : 2.6;
+    var minInt = dCfg.poopIntervalMin != null ? dCfg.poopIntervalMin : 1.35;
+    var maxInt = dCfg.poopIntervalMax != null ? dCfg.poopIntervalMax : 1.85;
     boss.poopTimer = randRange(minInt, maxInt);
-    var angle = Math.hypot(boss.vx, boss.vy) > 1 ? Math.atan2(boss.vy, boss.vx) : (boss.facing < 0 ? Math.PI : 0);
-    smallPoops.push({
-      x: boss.x - Math.cos(angle) * (boss.radius + 13),
-      y: boss.y - Math.sin(angle) * (boss.radius + 13)
-    });
+    if (!player || player.dead) return;
+    var dx0 = player.x - boss.x;
+    var dy0 = player.y - boss.y;
+    var dist0 = Math.hypot(dx0, dy0) || 1;
+    var leadT = clamp(dist0 / 315, 0.12, 0.55);
+    var predX = player.x + (player.vx || 0) * leadT;
+    var predY = player.y + (player.vy || 0) * leadT;
+    var dx = predX - boss.x;
+    var dy = predY - boss.y;
+    var dist = Math.hypot(dx, dy) || 1;
+    var dmg = dCfg.poopMineDamage != null ? dCfg.poopMineDamage : 14;
+    spawnDogPoopBomb(boss, Math.atan2(dy, dx), dist, dmg, false);
   }
 
   function updateSmallPoops(dt, player) {
@@ -4739,7 +4936,7 @@
           smallPoops.pop();
           var poopDmg = Math.max(1, Math.round(baseMineDmg * (1 - (player.poisonResist || 0))));
           if (global.NaiwaSkills && global.NaiwaSkills.damagePlayer) {
-            global.NaiwaSkills.damagePlayer(poopDmg, sp.x, sp.y, enemies, makeDamageOpts('奶狗', '踩雷臭气陷阱'));
+            global.NaiwaSkills.damagePlayer(poopDmg, sp.x, sp.y, enemies, makeDamageOpts(sp.ownerName || '奶狗', '踩雷臭气陷阱'));
           }
           applyPlayerSlow(player, mineSlowDur, mineSlowSpeedFactor);
           if (W) {
@@ -4872,6 +5069,7 @@
     obj.phase = Math.random() * TWO_PI;
     obj.ownerName = ownerName || '奶猪';
     obj.skillName = skillName || '毒屁拖尾';
+    obj._pigDetonated = false;
     fartClouds.push(obj);
   }
 
@@ -4971,9 +5169,10 @@
 
     var offsets = count === 1 ? [0]
       : (count === 2 ? [-0.32, 0.32]
-        : (count === 3 ? [0, -0.42, 0.42]
-          : (count === 4 ? [-0.18, 0.18, -0.54, 0.54]
-            : [0, -0.35, 0.35, -0.70, 0.70])));
+        : (count === 3 ? [0, -0.46, 0.46]
+          : (count === 4 ? [-0.18, 0.18, -0.58, 0.58]
+            : [0, -0.35, 0.35, -0.78, 0.78])));
+    var crossExtra = (count >= 3 && mr.crossAngleExtra) ? mr.crossAngleExtra : 0;
     var W = global.NaiwaWorld;
     var worldSize = (W && W.getSize) ? W.getSize() : { width: 6000, height: 6000 };
     var worldW = worldSize.width || 6000;
@@ -4991,7 +5190,7 @@
       sheepMirrors.push({
         x: sx,
         y: sy,
-        angle: Math.atan2(player.y - sy, player.x - sx),
+        angle: Math.atan2(player.y - sy, player.x - sx) + (crossExtra && (idx === count - 2 || idx === count - 1) ? (idx % 2 === 0 ? -crossExtra : crossExtra) : 0),
         vx: 0,
         vy: 0,
         state: 'windup',
@@ -5152,7 +5351,7 @@
       sheepMirrors.push({
         x: sx,
         y: sy,
-        angle: Math.atan2(player.y - sy, player.x - sx),
+        angle: Math.atan2(player.y - sy, player.x - sx) + (count >= 3 && (idx === count - 2 || idx === count - 1) ? (idx % 2 === 0 ? -0.28 : 0.28) : 0),
         vx: 0,
         vy: 0,
         state: 'windup',
@@ -5244,12 +5443,16 @@
       var owner = ln.owner;
       ln.life -= dt;
       if (ln.life <= 0 || !owner || owner.dead) {
+        if (owner && !owner.dead) {
+          spawnSonicWave(ln.x, ln.y, 260, 175, ln.empowered ? 20 : 14, false, 6, false, { owner: owner, ownerName: getEnemyKillerName(owner) || '大笑奶蛙', skillName: '小奶娃收尾波' });
+        }
         if (W) W.spawnBurst(ln.x, ln.y, 8, '#C084FC', 140, 'dot');
         littleNaiwas.splice(i, 1);
         continue;
       }
+      var lateHaste = ln.life <= 1.8 ? 1.25 : 1.0;
       ln.isFrenzied = (owner.fusionCount > 0 || owner.phase === 3);
-      ln.bouncePhase += dt * (ln.isFrenzied ? 10.5 : 8.2);
+      ln.bouncePhase += dt * (ln.isFrenzied ? 10.5 : 8.2) * lateHaste;
       var orbitAngle = ln.bouncePhase * 0.34 + i * 1.57;
       var orbitDist = (owner.radius || 96) + 78 + Math.abs(Math.sin(ln.bouncePhase)) * 22;
       var targetX = owner.x + Math.cos(orbitAngle) * orbitDist;
@@ -5368,6 +5571,14 @@
     boss.splitBoost = Math.max(0, (boss.splitBoost || 0) - dt);
     boss.panicTimer = Math.max(0, (boss.panicTimer || 0) - dt);
     boss.horseSprintTimer = Math.max(0, (boss.horseSprintTimer || 0) - dt);
+    if (boss.typeId === 'horse' && boss._wasHorseSprinting && boss.horseSprintTimer <= 0 && !boss.dead) {
+      boss._wasHorseSprinting = false;
+      var hsPool = spawnAcidPool(boss.x, boss.y, 58, 2.5, 24, false, getEnemyKillerName(boss) || '奶马', '紫炎蹄印');
+      if (hsPool) { hsPool.isNightmarePurple = true; hsPool.isHoofFire = true; }
+      var hsWave = spawnSonicWave(boss.x, boss.y, 290, 260, Math.round(boss.damage * 0.65), false, 8, false, { owner: boss, ownerName: getEnemyKillerName(boss) || '奶马', skillName: '回马紫波' });
+      if (hsWave) hsWave.isNightmarePurple = true;
+    }
+    if (boss.typeId === 'horse' && boss.horseSprintTimer > 0) boss._wasHorseSprinting = true;
     var panicBonus = cfg.panicSpeedBonus != null ? cfg.panicSpeedBonus : 1.275;
     var splitBonus = cfg.splitBurstBonus != null ? cfg.splitBurstBonus : 1.275;
     var burst = 1 + panicBonus * (boss.panicTimer / (cfg.panicDuration || 1))
@@ -5427,7 +5638,7 @@
     var moveMult = breathing ? cfg.breath.moveSpeedMult : frenzySpd * burst * naishuRageMult;
     var slowMult = enemySlowFactor(boss, 1) * moveMult;
 
-    if (boss.typeId === 'dog') updateDogPoop(boss, dt);
+    if (boss.typeId === 'dog') updateDogPoop(boss, dt, player);
     if (boss.rearEntryTimer > 0) {
       boss.rearEntryTimer = Math.max(0, boss.rearEntryTimer - dt);
       var rearSpd = boss.speed * frenzySpd;
@@ -5502,6 +5713,9 @@
           if (boss.typeId === 'pig') {
             boss.rollDrTimer = boss.stateTimer + 0.08;
             boss.rollDamageReduction = cfg.rollDamageReduction != null ? cfg.rollDamageReduction : 0.60;
+          } else if (boss.typeId === 'cow' && cfg.chargeDamageReduction > 0) {
+            boss.rollDrTimer = boss.stateTimer + 0.08;
+            boss.rollDamageReduction = cfg.chargeDamageReduction;
           }
         }
       }
@@ -5516,6 +5730,37 @@
       boss.vy = boss.actionDirY * chSpd;
       boss.x += boss.vx * dt;
       boss.y += boss.vy * dt;
+      if (boss.typeId === 'pig') {
+        boss.fartTrailTimer = (boss.fartTrailTimer || 0) - dt;
+        if (boss.fartTrailTimer <= 0) {
+          boss.fartTrailTimer = 0.45;
+          spawnFartCloud(boss.x, boss.y, boss.damage * 0.38, cfg.fartRadius, cfg.fartLife, getEnemyKillerName(boss) || '奶猪', '毒屁拖尾');
+        }
+        for (var pfi2 = 0; pfi2 < fartClouds.length; pfi2++) {
+          var pfc = fartClouds[pfi2];
+          if (!pfc || pfc._pigDetonated || (pfc.maxLife - pfc.timer) < 0.75) continue;
+          if (Math.hypot(boss.x - pfc.x, boss.y - pfc.y) <= boss.radius + (pfc.radius || 63) * 0.55) {
+            pfc._pigDetonated = true;
+            var pbX = pfc.x, pbY = pfc.y, pbR = Math.round((pfc.radius || 63) * 1.35);
+            var pbDmg = cfg.fartChainBlastDmg || 22;
+            (function (tx, ty, rad, dmg) {
+              spawnCircleTelegraph(tx, ty, rad, 0.45, function () {
+                if (W) W.spawnRing(tx, ty, rad, '#C084FC', 6, 0.32);
+                if (Math.hypot(player.x - tx, player.y - ty) <= rad + player.radius && global.NaiwaSkills) {
+                  global.NaiwaSkills.damagePlayer(dmg, tx, ty, enemies, makeDamageOpts('奶猪', '连锁屁爆'));
+                }
+              });
+            })(pbX, pbY, pbR, pbDmg);
+          }
+        }
+      } else if (boss.typeId === 'rat' && (cfg.ratTrailInterval || 0) > 0) {
+        boss._ratTrailTimer = (boss._ratTrailTimer || 0) - dt;
+        if (boss._ratTrailTimer <= 0) {
+          boss._ratTrailTimer = cfg.ratTrailInterval;
+          var rtPool = spawnAcidPool(boss.x, boss.y, 30, 2.0, cfg.ratTrailDamage || 10, false, getEnemyKillerName(boss) || '奶鼠', '啮咬毒迹');
+          if (rtPool) rtPool.isNightmarePurple = true;
+        }
+      }
       if (W) {
         W.resolveObstacleCollision(boss, boss.radius * 0.85);
         W.cutGrassInCircle(boss.x, boss.y, boss.radius, elapsedSec);
@@ -5524,11 +5769,54 @@
       if (boss.stateTimer <= 0) {
         if (boss.typeId === 'pig') {
           var ringFartN = 6;
+          var pigRingPts = [];
           for (var pfi = 0; pfi < ringFartN; pfi++) {
             var pfa = (TWO_PI / ringFartN) * pfi;
-            spawnFartCloud(boss.x + Math.cos(pfa) * 68, boss.y + Math.sin(pfa) * 68, boss.damage * 0.44, (cfg.fartRadius || 58) * 1.05, cfg.fartLife || 3.8, getEnemyKillerName(boss) || '奶猪', '翻滚毒屁爆');
+            var rpx = boss.x + Math.cos(pfa) * 68;
+            var rpy = boss.y + Math.sin(pfa) * 68;
+            pigRingPts.push({ x: rpx, y: rpy });
+            spawnFartCloud(rpx, rpy, boss.damage * 0.44, (cfg.fartRadius || 58) * 1.05, cfg.fartLife || 3.8, getEnemyKillerName(boss) || '奶猪', '翻滚毒屁爆');
           }
           if (W) W.spawnRing(boss.x, boss.y, 145, '#84CC16', 6, 0.38);
+          var pigBlastDmg = Math.round((cfg.fartChainBlastDmg || 22) * 0.85);
+          for (var riP = 0; riP < pigRingPts.length; riP++) {
+            (function (pt) {
+              spawnCircleTelegraph(pt.x, pt.y, 76, 0.75, function () {
+                if (boss.dead) return;
+                if (W) W.spawnRing(pt.x, pt.y, 76, '#A855F7', 5, 0.32);
+                if (player && !player.dead && Math.hypot(player.x - pt.x, player.y - pt.y) <= 76 + player.radius && global.NaiwaSkills) {
+                  global.NaiwaSkills.damagePlayer(pigBlastDmg, pt.x, pt.y, enemies, makeDamageOpts('奶猪', '毒屁二段扩爆'));
+                }
+              });
+            })(pigRingPts[riP]);
+          }
+        } else if (boss.typeId === 'cow') {
+          var cowAimEnd = Math.atan2(player.y - boss.y, player.x - boss.x);
+          for (var cri = -1; cri <= 1; cri++) {
+            var cra = cowAimEnd + cri * 0.28;
+            var crp = spawnEnemyProjectile(boss.x, boss.y, Math.cos(cra) * 320, Math.sin(cra) * 320, Math.round(boss.damage * 0.72), 9.5, '#C084FC', false, 0, 'cow_rock', 480);
+            if (crp) { crp.isNightmarePurple = true; tagHazardSource(crp, boss, '蛮牛裂石'); }
+          }
+          if (cfg.reboundCharge && !boss._cowRebounding) {
+            boss._cowRebounding = true;
+            boss.actionDirX = (player.x - boss.x) / (Math.hypot(player.x - boss.x, player.y - boss.y) || 1);
+            boss.actionDirY = (player.y - boss.y) / (Math.hypot(player.x - boss.x, player.y - boss.y) || 1);
+            boss.state = 'windup';
+            boss.stateTimer = cfg.reboundWindup || 0.44;
+            spawnLineTelegraph(boss.x, boss.y, cowAimEnd, (cfg.chargeSpeed || 520) * (cfg.chargeDuration || 0.96) * (cfg.reboundDurationMult || 0.65), boss.radius * 1.7, boss.stateTimer);
+            if (W) W.spawnFloatingText(boss.x, boss.y - boss.radius - 14, '🐮 折返角冲！', '#FDE047', true);
+            return;
+          }
+          boss._cowRebounding = false;
+        } else if (boss.typeId === 'dog' && boss.comboLeft > 0) {
+          boss.comboLeft--;
+          var ddx2 = player.x - boss.x, ddy2 = player.y - boss.y, dlen2 = Math.hypot(ddx2, ddy2) || 1;
+          boss.actionDirX = ddx2 / dlen2;
+          boss.actionDirY = ddy2 / dlen2;
+          boss.state = 'windup';
+          boss.stateTimer = 0.48;
+          spawnLineTelegraph(boss.x, boss.y, Math.atan2(ddy2, ddx2), (cfg.chargeSpeed || 455) * (cfg.chargeDuration || 0.68), boss.radius * 1.65, 0.48);
+          return;
         }
         boss.state = 'chase';
         boss.attackTimer = cfg.attackCooldown || 4.0;
@@ -5560,16 +5848,37 @@
           }
         }
         if (rabbit) {
+          if ((boss.rabbitHopChainLeft || 0) > 0) {
+            boss.rabbitHopChainLeft--;
+            spawnSlowPit(boss.x, boss.y, 58, cfg.hopPoolSlowDur || 0.65);
+            if (slowPits.length > 0) slowPits[slowPits.length - 1].isNightmarePurple = true;
+            var rPredX = boss.x + dirX * Math.min(dist, 130) + (player.vx || 0) * 0.22;
+            var rPredY = boss.y + dirY * Math.min(dist, 130) + (player.vy || 0) * 0.22;
+            boss.actionTargetX = clamp(rPredX, 90, 5910);
+            boss.actionTargetY = clamp(rPredY, 90, 5910);
+            boss.state = 'windup';
+            boss.stateTimer = 0.22;
+            spawnCircleTelegraph(boss.actionTargetX, boss.actionTargetY, cfg.leapRadius || 76, 0.22 + 0.43);
+            return;
+          }
           var count = capNonFinalProjectiles(cfg.projectileCount || 4, 'zodiac');
           for (var i = 0; i < count; i++) {
             var angle = Math.atan2(dy, dx) + TWO_PI * i / count;
-            tagHazardSource(spawnEnemyProjectile(boss.x, boss.y, Math.cos(angle) * cfg.projectileSpeed, Math.sin(angle) * cfg.projectileSpeed,
-              boss.damage * 0.85, 7.5, '#FDE047', false), boss, '弹幕齐射');
+            var rProj = spawnEnemyProjectile(boss.x, boss.y, Math.cos(angle) * cfg.projectileSpeed, Math.sin(angle) * cfg.projectileSpeed,
+              boss.damage * 0.85, 7.5, '#C084FC', false);
+            if (rProj) { rProj.isNightmarePurple = true; tagHazardSource(rProj, boss, '狡兔弹幕'); }
           }
         }
         if (boss.typeId === 'tiger') {
           var landAim = Math.atan2(player.y - boss.y, player.x - boss.x);
           spawnKingWave(boss.x, boss.y, landAim, boss.damage * 0.95, getEnemyKillerName(boss) || '奶虎', '王字冲击');
+          if (cfg.clawWaveSpread) {
+            var cwMult = cfg.clawWaveDamageMult || 0.65;
+            spawnKingWave(boss.x, boss.y, landAim - cfg.clawWaveSpread, boss.damage * cwMult, getEnemyKillerName(boss) || '奶虎', '虎爪裂刃');
+            if (kingWaves.length > 0) kingWaves[kingWaves.length - 1].isNightmarePurple = true;
+            spawnKingWave(boss.x, boss.y, landAim + cfg.clawWaveSpread, boss.damage * cwMult, getEnemyKillerName(boss) || '奶虎', '虎爪裂刃');
+            if (kingWaves.length > 0) kingWaves[kingWaves.length - 1].isNightmarePurple = true;
+          }
           if ((boss.tigerJumpChainLeft || 0) > 0) {
             boss.tigerJumpChainLeft--;
             var chainDelay = cfg.leapChainDelay != null ? cfg.leapChainDelay : 0.22;
@@ -5691,19 +6000,48 @@
       moveX = (dirX + perpX * sWave) / sLen;
       moveY = (dirY + perpY * sWave) / sLen;
     } else if (boss.typeId === 'dog') {
-      // 噩梦版奶狗低移速躲后排拉扯产屎：< 320px 缓慢后撤，320~440px 侧向游走保持距离
-      var keepDist = cfg.keepDistMin != null ? cfg.keepDistMin : 320;
-      if (dist < keepDist) {
-        var retreatAng = Math.atan2(-dy, -dx) + Math.sin(boss.animPhase * 0.35) * 0.42;
-        moveX = Math.cos(retreatAng);
-        moveY = Math.sin(retreatAng);
-      } else if (dist < keepDist + 120) {
-        var strafeSign = (boss.uid % 2 === 0) ? 1 : -1;
-        var stX = -dirY * strafeSign * 0.88 - dirX * 0.14;
-        var stY = dirX * strafeSign * 0.88 - dirY * 0.14;
-        var stLen = Math.hypot(stX, stY) || 1;
-        moveX = stX / stLen;
-        moveY = stY / stLen;
+      // 奶狗前半血后撤拉扯产屎；半血化疯狗停止后撤追咬扑冲！
+      var isMadDog = boss.hp <= boss.maxHp * (cfg.madDogHpRatio || 0.50);
+      if (isMadDog && !boss._madDogAnnounced) {
+        boss._madDogAnnounced = true;
+        if (W) W.spawnFloatingText(boss.x, boss.y - boss.radius - 16, '🐶 疯狗追咬！', '#FB7185', true);
+      }
+      if (!isMadDog) {
+        var keepDist = cfg.keepDistMin != null ? cfg.keepDistMin : 320;
+        if (dist < keepDist) {
+          var retreatAng = Math.atan2(-dy, -dx) + Math.sin(boss.animPhase * 0.35) * 0.42;
+          moveX = Math.cos(retreatAng);
+          moveY = Math.sin(retreatAng);
+        } else if (dist < keepDist + 120) {
+          var strafeSign = (boss.uid % 2 === 0) ? 1 : -1;
+          var stX = -dirY * strafeSign * 0.88 - dirX * 0.14;
+          var stY = dirX * strafeSign * 0.88 - dirY * 0.14;
+          var stLen = Math.hypot(stX, stY) || 1;
+          moveX = stX / stLen;
+          moveY = stY / stLen;
+        }
+      }
+      if (cfg.homingBoneCooldown > 0 && dist < 760) {
+        boss._boneTimer = (boss._boneTimer != null ? boss._boneTimer : cfg.homingBoneCooldown) - dt;
+        if (boss._boneTimer <= 0) {
+          boss._boneTimer = cfg.homingBoneCooldown;
+          var hbN = cfg.homingBoneCount || 2;
+          var hbSpd = cfg.homingBoneSpeed || 235;
+          var hbDmg = cfg.homingBoneDamage || 18;
+          var hbAim = Math.atan2(dy, dx);
+          for (var hbi = 0; hbi < hbN; hbi++) {
+            var hba = hbAim + (hbi - (hbN - 1) * 0.5) * 0.46;
+            var hbEp = spawnEnemyProjectile(boss.x, boss.y, Math.cos(hba) * hbSpd, Math.sin(hba) * hbSpd, hbDmg, 9, '#C084FC', false, 0, 'homing_bone', 650);
+            if (hbEp) {
+              hbEp.homing = true;
+              hbEp.homingTurnRate = 1.5;
+              hbEp.speed = hbSpd;
+              hbEp.life = 2.4;
+              hbEp.isNightmarePurple = true;
+              tagHazardSource(hbEp, boss, '追踪紫骨弹');
+            }
+          }
+        }
       }
     }
 
@@ -5741,6 +6079,17 @@
           if (!boss.spiralVenomReversed) {
             boss.spiralVenomReversed = true;
             if (W) W.spawnRing(boss.x, boss.y, boss.radius * 2.2, '#A855F7', 5, 0.30);
+            var revPools = sv.reverseDropPools || 0;
+            for (var rpi = 0; rpi < revPools; rpi++) {
+              var rpAng = Math.atan2(dy, dx) + (rpi === 0 ? -0.45 : 0.45);
+              var rpx = clamp(player.x + Math.cos(rpAng) * 145 + (player.vx || 0) * 0.28, 120, 5880);
+              var rpy = clamp(player.y + Math.sin(rpAng) * 145 + (player.vy || 0) * 0.28, 120, 5880);
+              (function (tx, ty) {
+                spawnCircleTelegraph(tx, ty, nightmareRange(68), 0.75, function () {
+                  spawnAcidPool(tx, ty, nightmareRange(68), 5.0, Math.round(svDmg * 0.65), true, getEnemyKillerName(boss) || '奶蛇', '蛇信毒沼');
+                });
+              })(rpx, rpy);
+            }
           }
           svRotSpd = -svRotSpd;
         }
@@ -5805,7 +6154,8 @@
       }
     }
 
-    var combinedMoveMult = slowMult * horseBoost * snakeSpiralMoveMult;
+    var ratLowHpBoost = (boss.typeId === 'rat' && boss.hp <= boss.maxHp * 0.5) ? (cfg.ratLowHpSpeedMult || 1.20) : 1.0;
+    var combinedMoveMult = slowMult * horseBoost * snakeSpiralMoveMult * ratLowHpBoost;
     if (boss.typeId === 'horse') {
       var maxHorseCombined = (cfg && cfg.rageCombinedSpeedCap) || 4.0;
       combinedMoveMult = Math.min(maxHorseCombined, combinedMoveMult);
@@ -5849,11 +6199,16 @@
       } else if (atk === 'charge' || atk === 'roll_crush') {
         boss.actionDirX = dirX;
         boss.actionDirY = dirY;
-        boss.comboLeft = 0;
+        boss.comboLeft = (boss.typeId === 'dog' && boss.hp <= boss.maxHp * (cfg.madDogHpRatio || 0.50)) ? 1 : 0;
         boss.state = 'windup';
         boss.stateTimer = cfg.chargeWindup || 0.8;
         if (boss.typeId === 'cow') {
           spawnSlowPit(boss.x, boss.y, 96, 5.0);
+          for (var csi = -1; csi <= 1; csi++) {
+            var csa = aimAngle + csi * 0.28;
+            var csp = spawnEnemyProjectile(boss.x, boss.y, Math.cos(csa) * 320, Math.sin(csa) * 320, Math.round(boss.damage * 0.72), 9.5, '#C084FC', false, 0, 'cow_rock', 480);
+            if (csp) { csp.isNightmarePurple = true; tagHazardSource(csp, boss, '蛮牛裂石'); }
+          }
         }
         spawnLineTelegraph(
           boss.x, boss.y, aimAngle,
@@ -5862,10 +6217,16 @@
           boss.stateTimer
         );
       } else if (atk === 'leap_slam') {
-        // 奶虎预判扑杀：按主角速度提前预判落点（限距 <= 240px），红线+红圈同时标注，并启用连续二段跳
+        // 奶虎预判扑杀：按主角速度提前预判落点（限距 <= 240px），红线+红圈同时标注，并启用连续三段跳
         boss.tigerJumpChainLeft = boss.typeId === 'tiger'
-          ? (cfg.leapChainCount != null ? cfg.leapChainCount : 1)
+          ? (cfg.leapChainCount != null ? cfg.leapChainCount : 2)
           : 0;
+        if (boss.typeId === 'tiger' && cfg.roarSlowRadius > 0) {
+          if (W) W.spawnRing(boss.x, boss.y, cfg.roarSlowRadius, '#FB923C', 5, 0.42);
+          if (dist <= cfg.roarSlowRadius + player.radius) {
+            applyPlayerSlow(player, 0.7, 0.80);
+          }
+        }
         var predX = player.vx * 0.58;
         var predY = player.vy * 0.58;
         var predLen = Math.hypot(predX, predY);
@@ -5899,6 +6260,7 @@
         }
         boss.attackTimer = cfg.attackCooldown || 3.4;
       } else if (atk === 'hop_volley') {
+        boss.rabbitHopChainLeft = cfg.hopChainCount != null ? cfg.hopChainCount : 2;
         var hopLength = Math.min(dist, 145);
         boss.actionTargetX = boss.x + dirX * hopLength;
         boss.actionTargetY = boss.y + dirY * hopLength;
@@ -5906,11 +6268,28 @@
         boss.stateTimer = cfg.leapWindup;
         spawnCircleTelegraph(boss.actionTargetX, boss.actionTargetY, cfg.leapRadius, cfg.leapWindup + 0.43);
       } else if (atk === 'sonic_fan') {
-        var sc = capNonFinalProjectiles(cfg.projectileCount || 4, 'zodiac');
         var sSpd = cfg.projectileSpeed || 275;
-        for (var si = 0; si < sc; si++) {
-          var sa = nightmareFanAngle(aimAngle, si, sc, ((cfg.projectileCount || 4) - 1) * 0.22);
-          tagHazardSource(spawnEnemyProjectile(boss.x, boss.y, Math.cos(sa) * sSpd, Math.sin(sa) * sSpd, boss.damage * 0.85, 7.5, '#FB7185', false), boss, '羽刃齐射');
+        if (cfg.staggeredWaves) {
+          for (var si1 = 0; si1 < 4; si1++) {
+            var sa1 = nightmareFanAngle(aimAngle, si1, 4, 0.72);
+            var sp1 = spawnEnemyProjectile(boss.x, boss.y, Math.cos(sa1) * sSpd, Math.sin(sa1) * sSpd, boss.damage * 0.80, 7.5, '#FB7185', false);
+            if (sp1) { sp1.isNightmarePurple = true; tagHazardSource(sp1, boss, '羽刃双连波'); }
+          }
+          scheduleBossEvent(cfg.secondWaveDelay || 0.32, function () {
+            if (boss.dead || !player || player.dead) return;
+            var aim2 = Math.atan2(player.y - boss.y, player.x - boss.x);
+            for (var si2 = 0; si2 < 5; si2++) {
+              var sa2 = nightmareFanAngle(aim2, si2, 5, 0.88) + 0.10;
+              var sp2 = spawnEnemyProjectile(boss.x, boss.y, Math.cos(sa2) * (sSpd * 1.04), Math.sin(sa2) * (sSpd * 1.04), boss.damage * 0.80, 7.5, '#C084FC', false);
+              if (sp2) { sp2.isNightmarePurple = true; tagHazardSource(sp2, boss, '羽刃二段波'); }
+            }
+          });
+        } else {
+          var sc = capNonFinalProjectiles(cfg.projectileCount || 4, 'zodiac');
+          for (var si = 0; si < sc; si++) {
+            var sa = nightmareFanAngle(aimAngle, si, sc, ((cfg.projectileCount || 4) - 1) * 0.22);
+            tagHazardSource(spawnEnemyProjectile(boss.x, boss.y, Math.cos(sa) * sSpd, Math.sin(sa) * sSpd, boss.damage * 0.85, 7.5, '#FB7185', false), boss, '羽刃齐射');
+          }
         }
         boss.attackTimer = cfg.attackCooldown || 3.1;
       } else if (atk === 'shock_ring') {
@@ -5927,16 +6306,21 @@
         var sheepWaveNextCd = sheepWaveBaseCd / frenzyFreq;
         boss.attackTimer = Math.max(sheepMinCd, sheepWaveNextCd);
       } else if (atk === 'summon_dash') {
-        // 奶鼠极速侧冲并从两侧钳形召唤鼠群
+        // 奶鼠极速侧冲并从两翼钳形召唤紫化小奶鼠群
         var waveCfg = getCurrentWave(elapsedSec);
-        if (countAliveByProp('isRatSummon') < 12) {
-          var sumN = Math.min(12 - countAliveByProp('isRatSummon'), cfg.summonCount);
+        var maxRatAlive = cfg.summonMaxAlive || 16;
+        if (countAliveByProp('isRatSummon') < maxRatAlive) {
+          var sumN = Math.min(maxRatAlive - countAliveByProp('isRatSummon'), cfg.summonCount);
           for (var sui = 0; sui < sumN; sui++) {
-            var sang = aimAngle + (sui % 2 === 0 ? 1.45 : -1.45) + (Math.random() - 0.5) * 0.4;
-            spawnMinion('ant', waveCfg, player, null, {
+            var sang = aimAngle + (sui % 2 === 0 ? 1.45 : -1.45) + (Math.random() - 0.5) * 0.45;
+            var rSpawn = spawnMinion('milk_rat', waveCfg, player, null, {
               x: clamp(player.x + Math.cos(sang) * 230, 70, 5930),
               y: clamp(player.y + Math.sin(sang) * 230, 70, 5930)
-            }).isRatSummon = true;
+            });
+            if (rSpawn) {
+              rSpawn.isRatSummon = true;
+              rSpawn.isNightmarePurple = true;
+            }
           }
         }
         boss.actionDirX = dirX;
@@ -5988,6 +6372,19 @@
           if (W) {
             W.spawnRing(boss.x, boss.y, baseStinkRadius + boss.purpleStinkBonusRadius, '#A855F7', 5, 0.55);
             W.spawnFloatingText(boss.x, boss.y - (boss.radius || 40) - 18, '🟣 毒臭扩散 +' + growStepPx + 'px！', '#D8B4FE', true);
+          }
+          // 紫化扩臭脉冲同步向外抛 3 颗慢速红圈毒滩
+          var pOwnerN = getEnemyKillerName(boss) || '奶屎';
+          for (var npi = 0; npi < 3; npi++) {
+            var npAng = Math.random() * TWO_PI;
+            var npDist = randRange(130, 250);
+            var npx = clamp(player.x + Math.cos(npAng) * npDist, 120, 5880);
+            var npy = clamp(player.y + Math.sin(npAng) * npDist, 120, 5880);
+            (function (tx, ty) {
+              spawnCircleTelegraph(tx, ty, 64, 0.72, function () {
+                spawnAcidPool(tx, ty, 64, 5.0, 28, true, pOwnerN, '恶臭抛团');
+              });
+            })(npx, npy);
           }
         }
       }
@@ -6143,6 +6540,15 @@
         if (boss.reflectTimer <= 0) {
           boss.sigmaReflectAuraRadius = 0;
           boss.reflectCooldown = sigmaReflectCd;
+          if (boss.state === 'chase' && dist < 760) {
+            boss.actionDirX = dirX;
+            boss.actionDirY = dirY;
+            boss.comboLeft = 0;
+            boss.state = 'windup';
+            boss.stateTimer = 0.60;
+            spawnLineTelegraph(boss.x, boss.y, Math.atan2(dy, dx), 360, (boss.radius || 57) * 1.6, 0.60);
+            if (W) W.spawnFloatingText(boss.x, boss.y - (boss.radius || 57) - 16, '💢 破甲反扑！', '#F472B6', true);
+          }
         }
       } else {
         boss.sigmaReflectAuraRadius = 0;
@@ -6198,6 +6604,14 @@
         W.cutGrassInCircle(boss.x, boss.y, boss.radius * 1.25, elapsedSec || 0);
         if (Math.random() < 0.45) {
           W.spawnBurst(boss.x, boss.y + boss.radius * 0.55, 1, '#FDE68A', 95, 'dot');
+        }
+      }
+      if ((boss.naidanPhase || 1) >= 3) {
+        boss._eggTrailTimer = (boss._eggTrailTimer || 0) - dt;
+        if (boss._eggTrailTimer <= 0) {
+          boss._eggTrailTimer = 0.16;
+          var ePool = spawnAcidPool(boss.x, boss.y, Math.max(32, Math.round((boss.radius || 45) * 0.72)), 1.8, 22, false, getEnemyKillerName(boss) || '奶蛋', '裂壳碎蛋迹');
+          if (ePool) ePool.isNightmarePurple = true;
         }
       }
       // 撞击主角不减速且强力击退
@@ -6291,16 +6705,44 @@
     if (W) W.resolveObstacleCollision(boss, boss.radius * 0.88);
 
     boss.attackTimer -= dt;
+    if (boss.typeId === 'dounai') {
+      boss._soyPoolTimer = (boss._soyPoolTimer != null ? boss._soyPoolTimer : 6.5) - dt;
+    } else if (boss.typeId === 'naicha' && boss.hp <= boss.maxHp * 0.5 && cfg.aromaAura) {
+      boss._naichaWaveTimer = (boss._naichaWaveTimer != null ? boss._naichaWaveTimer : 7.0) - dt;
+    }
     var triggerDist = (boss.typeId === 'naidan' && (boss.naidanFusionTier || 1) >= 4 && (boss.naidanPhase || 1) >= 3) ? 1200 : 760;
     if (boss.attackTimer <= 0 && dist < triggerDist) {
       var cType = cfg.counterType || 'soy_burst';
       if (cType === 'soy_burst') {
-        // 豆奶：扇形 3~4 颗高伤豆乳爆裂弹（严格限弹 <= 4）
+        // 豆奶：错位双发豆乳弹 + 每 6.5s 沸腾奶沫减速圈
         var sc = capNonFinalProjectiles(cfg.projectileCount || 3, 'easter');
         var sSpd = cfg.projectileSpeed || 305;
         for (var si = 0; si < sc; si++) {
           var sa = nightmareFanAngle(aimAngle, si, sc, ((cfg.projectileCount || 3) - 1) * 0.24);
-          tagHazardSource(spawnEnemyProjectile(boss.x, boss.y, Math.cos(sa) * sSpd, Math.sin(sa) * sSpd, counterDmg * 0.92, 9, '#FEF9C3', false), boss, '反击弹幕');
+          tagHazardSource(spawnEnemyProjectile(boss.x, boss.y, Math.cos(sa) * sSpd, Math.sin(sa) * sSpd, counterDmg * 0.88, 9, '#FEF9C3', false), boss, '反击弹幕');
+        }
+        scheduleBossEvent(0.25, function () {
+          if (boss.dead || !player || player.dead) return;
+          var aim2 = Math.atan2(player.y - boss.y, player.x - boss.x);
+          for (var si2 = 0; si2 < 3; si2++) {
+            var sa2 = nightmareFanAngle(aim2, si2, 3, 0.48);
+            var dp2 = spawnEnemyProjectile(boss.x, boss.y, Math.cos(sa2) * (sSpd * 0.96), Math.sin(sa2) * (sSpd * 0.96), counterDmg * 0.72, 8.5, '#FDE047', false);
+            if (dp2) { dp2.isNightmarePurple = true; tagHazardSource(dp2, boss, '豆乳二连波'); }
+          }
+        });
+        if ((boss._soyPoolTimer != null ? boss._soyPoolTimer : 6.5) <= 0) {
+          boss._soyPoolTimer = 6.5;
+          var fx = player.x + (player.vx || 0) * 0.25;
+          var fy = player.y + (player.vy || 0) * 0.25;
+          (function (tx, ty) {
+            spawnCircleTelegraph(tx, ty, 68, 0.75, function () {
+              spawnSlowPit(tx, ty, 68, 3.2);
+              if (slowPits.length > 0) slowPits[slowPits.length - 1].isNightmarePurple = true;
+              if (Math.hypot(player.x - tx, player.y - ty) <= 68 + player.radius && global.NaiwaSkills) {
+                global.NaiwaSkills.damagePlayer(Math.round(counterDmg * 0.65), tx, ty, enemies, makeDamageOpts('豆奶', '沸腾奶沫'));
+              }
+            });
+          })(fx, fy);
         }
         if (W) W.spawnRing(boss.x, boss.y, 130, '#FEF08A', 5, 0.32);
         boss.attackTimer = cfg.attackCooldown || 3.1;
@@ -6337,7 +6779,13 @@
               if (global.NaiwaSkills) global.NaiwaSkills.damagePlayer(dmg, tx, ty, enemies, makeDamageOpts(ownerName, '天降毒泥'));
             }
           });
-        })(px, py, poolDur, counterDmg, getEnemyKillerName(boss) || '奶屎');
+        })(px, py, poolDur, counterDmg, getEnemyKillerName(boss) || '奶茶');
+        if (boss.hp <= boss.maxHp * 0.5 && cfg.aromaAura) {
+          if ((boss._naichaWaveTimer != null ? boss._naichaWaveTimer : 7.0) <= 0) {
+            boss._naichaWaveTimer = 7.0;
+            spawnSonicWave(boss.x, boss.y, 250, Math.round((cfg.aromaAura.radius || 250) * 1.18), Math.round(counterDmg * 0.7), false, 9, false, { owner: boss, ownerName: '奶茶', skillName: '黑糖粘液波' });
+          }
+        }
         boss.attackTimer = cfg.attackCooldown || 2.9;
       } else if (cType === 'sigma_dash') {
         // 西格玛奶：极速二连突袭 + 双重震荡波
@@ -6403,7 +6851,7 @@
       boss.bounceDirX = dirX;
       boss.bounceDirY = dirY;
       boss.bouncesLeft = skillId === 'belly_bounce' ? 1
-        : ((skillId === 'dog_charge' || skillId === 'cow_charge') && isEmpowered ? 1 : 0);
+        : (skillId === 'cow_charge' ? 1 : ((skillId === 'dog_charge' && isEmpowered) ? 1 : 0));
       var windup = skillId === 'horse_dash' ? 0.82 : (skillId === 'dog_charge' ? 0.54 : (skillId === 'cow_charge' ? 0.60 : 0.68));
       boss.state = 'belly_windup';
       boss.stateTimer = windup;
@@ -6432,15 +6880,13 @@
         }
       }
       if (skillId === 'dog_charge') {
-        var mineCnt = isEmpowered ? 3 : 2;
-        for (var dmi = 0; dmi < mineCnt; dmi++) {
-          var dmAng = aimAngle + Math.PI + (dmi - (mineCnt - 1) * 0.5) * 0.55;
-          smallPoops.push({
-            x: boss.x + Math.cos(dmAng) * (boss.radius + 20),
-            y: boss.y + Math.sin(dmAng) * (boss.radius + 20),
-            ownerName: ownerName,
+        var dogBombN = isEmpowered ? 4 : (boss.phase >= 2 ? 3 : 2);
+        var dogBombDmg = Math.round(baseDmg * 0.65);
+        for (var dmi = 0; dmi < dogBombN; dmi++) {
+          var dmAng = aimAngle + (dmi - (dogBombN - 1) * 0.5) * 0.32;
+          spawnDogPoopBomb(boss, dmAng, dist, dogBombDmg, isEmpowered, {
             isNightmarePurple: true,
-            delayedBurstTimer: isEmpowered ? (2.4 + dmi * 0.35) : 0,
+            burstDelay: isEmpowered ? (2.4 + dmi * 0.35) : 0,
             burstDamage: Math.round(baseDmg * 0.78)
           });
         }
@@ -6530,20 +6976,39 @@
     } else if (skillId === 'rooster_fan') {
       var baseRoosterCount = (boss.phase === 2 ? 7 : 5) + (isEmpowered ? 3 : 0);
       var sc = nightmareVolleyCount(baseRoosterCount);
-      for (var si = 0; si < sc; si++) {
-        var sa = nightmareFanAngle(aimAngle, si, sc, (baseRoosterCount - 1) * 0.20);
-        var fSpd = (isEmpowered ? 375 : 335) * projSpdMult;
-        var fp = spawnEnemyProjectile(boss.x, boss.y, Math.cos(sa) * fSpd, Math.sin(sa) * fSpd, baseDmg * 0.82, 9.0, '#C084FC', false, 0, 'rooster_feather', isEmpowered ? 950 : 640);
-        fp.isNightmarePurple = true;
-        fp.spinSpeed = 16;
-        if (isEmpowered) {
+      var fSpd = (isEmpowered ? 375 : 335) * projSpdMult;
+      if (!isEmpowered) {
+        for (var si1 = 0; si1 < 4; si1++) {
+          var sa1 = nightmareFanAngle(aimAngle, si1, 4, 0.76);
+          var fp1 = spawnEnemyProjectile(boss.x, boss.y, Math.cos(sa1) * fSpd, Math.sin(sa1) * fSpd, baseDmg * 0.80, 9.0, '#C084FC', false, 0, 'rooster_feather', 640);
+          fp1.isNightmarePurple = true;
+          fp1.spinSpeed = 16;
+          tagHazardSource(fp1, boss, '紫羽双连波');
+        }
+        scheduleBossEvent(0.32, function () {
+          if (boss.dead || !player || player.dead) return;
+          var aim2 = Math.atan2(player.y - boss.y, player.x - boss.x);
+          for (var si2 = 0; si2 < 5; si2++) {
+            var sa2 = nightmareFanAngle(aim2, si2, 5, 0.94) + 0.11;
+            var fp2 = spawnEnemyProjectile(boss.x, boss.y, Math.cos(sa2) * (fSpd * 1.05), Math.sin(sa2) * (fSpd * 1.05), baseDmg * 0.80, 9.0, '#E879F9', false, 0, 'rooster_feather', 660);
+            fp2.isNightmarePurple = true;
+            fp2.spinSpeed = 18;
+            tagHazardSource(fp2, boss, '紫羽二段波');
+          }
+        });
+      } else {
+        for (var si = 0; si < sc; si++) {
+          var sa = nightmareFanAngle(aimAngle, si, sc, (baseRoosterCount - 1) * 0.20);
+          var fp = spawnEnemyProjectile(boss.x, boss.y, Math.cos(sa) * fSpd, Math.sin(sa) * fSpd, baseDmg * 0.82, 9.0, '#C084FC', false, 0, 'rooster_feather', 950);
+          fp.isNightmarePurple = true;
+          fp.spinSpeed = 16;
           fp.boomerangPhase = 'out';
           fp.boomerangTimer = 0.52;
           fp.boomerangSpeed = fSpd;
           fp.boomerangOwner = boss;
           fp.life = 2.4;
+          tagHazardSource(fp, boss, '回旋紫羽风暴');
         }
-        tagHazardSource(fp, boss, isEmpowered ? '回旋紫羽风暴' : '紫羽飞刃');
       }
     } else if (skillId === 'sheep_wave') {
       // 主动奶羊波转为给被动奶羊格挡充能并缩减 4.5s 内置 CD
@@ -6834,15 +7299,14 @@
       }
       if (W) W.spawnFloatingText(boss.x, boss.y - boss.radius, isEmpowered ? '🐭 鼠影疾步 + 5s回冲化盾！' : '⚡ 鼠影疾步', '#C084FC', true);
     } else if (skill === 'dog') {
-      var dmCount = isEmpowered ? 3 : 2;
+      var dmCount = isEmpowered ? 4 : 3;
+      var dogDist = Math.hypot(player.x - boss.x, player.y - boss.y) || 240;
+      var dogBombDmg = Math.round(30 * dmgMult);
       for (var dmi = 0; dmi < dmCount; dmi++) {
-        var dmA = aim + Math.PI + (dmi - (dmCount - 1) * 0.5) * 0.6;
-        smallPoops.push({
-          x: boss.x + Math.cos(dmA) * (boss.radius + 22),
-          y: boss.y + Math.sin(dmA) * (boss.radius + 22),
-          ownerName: ownerName,
+        var dmA = aim + (dmi - (dmCount - 1) * 0.5) * 0.32;
+        spawnDogPoopBomb(boss, dmA, dogDist, dogBombDmg, isEmpowered, {
           isNightmarePurple: true,
-          delayedBurstTimer: isEmpowered ? (2.4 + dmi * 0.35) : 0,
+          burstDelay: isEmpowered ? (2.4 + dmi * 0.35) : 0,
           burstDamage: Math.round(34 * dmgMult)
         });
       }
@@ -7520,9 +7984,16 @@
         boss.state = 'belly_bounce';
         boss.stateTimer = boss.activeMoveSkill === 'pig_roll' ? 0.85 : (boss.activeMoveSkill === 'cow_charge' ? (boss.activeMoveEmpowered ? (610 / 520) : (510 / 520)) : 0.64);
         if (boss.activeMoveSkill === 'horse_dash') {
+          var empDr = boss.activeMoveEmpowered ? 0.80 : (cfg.sprintDamageReduction != null ? cfg.sprintDamageReduction : 0.60);
           boss.sprintDrTimer = Math.max(boss.sprintDrTimer || 0, boss.stateTimer + 0.15);
-          boss.sprintDamageReduction = cfg.sprintDamageReduction != null ? cfg.sprintDamageReduction : 0.60;
-          if (W) W.spawnFloatingText(boss.x, boss.y - boss.radius - 14, '⚡ 疾马冲刺·减伤60% (' + (boss.horseDashRageMult || 1).toFixed(2) + 'x)', '#E879F9', true);
+          boss.sprintDamageReduction = empDr;
+          if (W) W.spawnFloatingText(boss.x, boss.y - boss.radius - 14, '⚡ 疾马冲刺·减伤' + Math.round(empDr * 100) + '% (' + (boss.horseDashRageMult || 1).toFixed(2) + 'x)', '#E879F9', true);
+        } else if (boss.activeMoveSkill === 'pig_roll') {
+          boss.rollDrTimer = Math.max(boss.rollDrTimer || 0, boss.stateTimer + 0.12);
+          boss.rollDamageReduction = 0.60;
+        } else if (boss.activeMoveSkill === 'cow_charge') {
+          boss.rollDrTimer = Math.max(boss.rollDrTimer || 0, boss.stateTimer + 0.12);
+          boss.rollDamageReduction = 0.45;
         }
         if (A && A.playNaiwaLaugh && boss.phase === 1) A.playNaiwaLaugh(1);
       }
@@ -7578,9 +8049,30 @@
         } else if (boss.activeMoveSkill === 'pig_roll' && boss.activeMoveEmpowered) {
           var pigEndW = spawnSonicWave(boss.x, boss.y, 305, 480, 42, true, 11, false, { owner: boss, ownerName: mOwnerName, skillName: '超级臭屁震爆' });
           if (pigEndW) pigEndW.isNightmarePurple = true;
+          var fpPts = [];
           for (var pei = 0; pei < 6; pei++) {
             var pea = (TWO_PI / 6) * pei;
-            spawnFartCloud(boss.x + Math.cos(pea) * 94, boss.y + Math.sin(pea) * 94, 22, 82, 5.2 * mDurMult, mOwnerName, '超级臭屁震爆');
+            var fpx = boss.x + Math.cos(pea) * 94, fpy = boss.y + Math.sin(pea) * 94;
+            fpPts.push({ x: fpx, y: fpy });
+            spawnFartCloud(fpx, fpy, 22, 82, 5.2 * mDurMult, mOwnerName, '超级臭屁震爆');
+          }
+          for (var pi2 = 0; pi2 < fpPts.length; pi2++) {
+            (function (fp) {
+              spawnCircleTelegraph(fp.x, fp.y, 82, 0.75, function () {
+                if (boss.dead) return;
+                if (W) W.spawnRing(fp.x, fp.y, 82, '#C084FC', 5, 0.30);
+                if (player && !player.dead && Math.hypot(player.x - fp.x, player.y - fp.y) <= 82 + player.radius && global.NaiwaSkills) {
+                  global.NaiwaSkills.damagePlayer(26, fp.x, fp.y, enemies, makeDamageOpts(mOwnerName, '超级臭屁二段爆'));
+                }
+              });
+            })(fpPts[pi2]);
+          }
+        } else if (boss.activeMoveSkill === 'dog_charge') {
+          var dgAim = Math.atan2(player.y - boss.y, player.x - boss.x);
+          for (var dbi = 0; dbi < 2; dbi++) {
+            var dba = dgAim + (dbi === 0 ? -0.28 : 0.28);
+            var dbp = spawnEnemyProjectile(boss.x, boss.y, Math.cos(dba) * 240, Math.sin(dba) * 240, 26, 9.5, '#C084FC', false, 0, 'homing_bone', 650);
+            if (dbp) { dbp.homing = true; dbp.homingTurnRate = 1.45; dbp.speed = 240; dbp.life = 2.4; dbp.isNightmarePurple = true; tagHazardSource(dbp, boss, '追踪紫骨弹'); }
           }
         } else if (boss.activeMoveSkill === 'cow_charge' && boss.activeMoveEmpowered) {
           spawnSlowPit(boss.x, boss.y, 152, 6.4 * mDurMult);
@@ -7644,7 +8136,7 @@
         }
         spawnVenomSwamp(boss.x, boss.y, Math.round(slamRad * 0.72), 5.2, Math.round((pCfg.jumpDamage || 72) * 0.50), lOwner, '虎跃紫毒沼泽', wasEmpLeap || (boss.zodiacAbsorbStacks || 0) >= 6, boss);
         var landAim = Math.atan2(player.y - boss.y, player.x - boss.x);
-        var kwAngles = wasEmpLeap ? [-0.36, 0, 0.36] : [0];
+        var kwAngles = wasEmpLeap ? [-0.66, -0.36, 0, 0.36, 0.66] : [-0.66, 0, 0.66];
         var kwDmg = Math.round((boss.phase === 2 ? 48 : 38) * (boss.zodiacAbsorbDmgMult || 1) * (wasEmpLeap ? 1.22 : 1));
         for (var kwi = 0; kwi < kwAngles.length; kwi++) {
           spawnKingWave(boss.x, boss.y, landAim + kwAngles[kwi], kwDmg, lOwner, wasEmpLeap ? '强化紫王波' : '紫王冲击');
@@ -7973,6 +8465,7 @@
           if (revMid && !boss.spiralReversed && boss.spiralElapsed >= spDur * 0.5) {
             boss.spiralReversed = true;
             if (W) W.spawnRing(boss.x, boss.y, 145, spCfg.nightmarePurple ? '#C084FC' : '#FACC15', 5, 0.30);
+            if (typeof spawnBasketballChick === 'function') spawnBasketballChick(boss.x + randRange(-55, 55), boss.y + randRange(-55, 55), !!boss.isNaichongSummon);
           }
           var rotDir = boss.spiralReversed ? -1 : 1;
           boss.spiralAngle += (spCfg.rotSpeed || 1.6) * rotDir * dt;
@@ -8120,6 +8613,8 @@
           spawnLineTelegraph(boss.x, boss.y, Math.atan2(ndy, ndx), cSpd * (bCfg.chargeDuration || 0.78), boss.radius * 1.55, 0.45);
         } else {
           boss.state = 'chase';
+          spawnSlowPit(boss.x - boss.actionDirX * 36, boss.y - boss.actionDirY * 36, 76, 2.0);
+          spawnSlowPit(boss.x + boss.actionDirX * 36, boss.y + boss.actionDirY * 36, 76, 2.0);
           if (W) W.spawnRing(boss.x, boss.y, 130, '#F59E0B', 5, 0.34);
         }
       }
@@ -8388,7 +8883,10 @@
         var tDmg = Math.round((bCfg.tailBladeDamage || 34) * dmgMult);
         var aimT = Math.atan2(dy, dx);
         var tbSpd = bCfg.tailBladeSpeed || 330;
-        tagHazardSource(spawnEnemyProjectile(boss.x, boss.y, Math.cos(aimT) * tbSpd, Math.sin(aimT) * tbSpd, tDmg, 18, '#FACC15', false, 0, 'tail_blade'), boss, '尾刃斩').brotherId = boss.brotherId;
+        var tbAngles = boss.hp <= boss.maxHp * 0.5 ? [aimT - 0.31, aimT + 0.31] : [aimT];
+        for (var tbi = 0; tbi < tbAngles.length; tbi++) {
+          tagHazardSource(spawnEnemyProjectile(boss.x, boss.y, Math.cos(tbAngles[tbi]) * tbSpd, Math.sin(tbAngles[tbi]) * tbSpd, tDmg, 18, '#FACC15', false, 0, 'tail_blade'), boss, '尾刃斩').brotherId = boss.brotherId;
+        }
         var tRange = bCfg.tailRange || 175;
         if (W) W.spawnRing(boss.x, boss.y, tRange, '#FACC15', 5, 0.30);
         if (dist <= tRange + player.radius && global.NaiwaSkills) {
@@ -8932,7 +9430,9 @@
     if (!boss || boss.dead) return null;
     var ncCfg = boss.cfg || getCfg().NAICHONG || {};
     var pwCfg = ncCfg.poisonWorm || {};
-    var maxWorms = boss.phase === 2 ? ncCfg.abyss.maxWorms : (pwCfg.maxActive != null ? pwCfg.maxActive : 12);
+    var maxWorms = boss.phase === 2
+      ? (boss.abyssOverloaded ? (ncCfg.abyss.overloadMaxWorms || 22) : ncCfg.abyss.maxWorms)
+      : (pwCfg.maxActive != null ? pwCfg.maxActive : 12);
     if (countAlivePoisonWorms() >= maxWorms) return null;
 
     var W = global.NaiwaWorld;
@@ -9921,22 +10421,23 @@
       var riftCount = sCfg.riftCount || 3;
       var spawnDistMin = sCfg.spawnDistMin != null ? sCfg.spawnDistMin : 180;
       var spawnDistMax = sCfg.spawnDistMax != null ? sCfg.spawnDistMax : 340;
-      var warnDurR = Math.max(0.45, (sCfg.warnDuration || 1.1) / castSpeed);
-      var actDurR = sCfg.activeDuration || 2.6;
-      var crossLen = sCfg.crossLength || 260;
-      var crossW = sCfg.crossWidth || 34;
-      var riftDmg = sCfg.damage || 68;
-      var riftTick = sCfg.tickInterval || 0.38;
-      var riftOrbCount = sCfg.orbCount || 4;
-      var riftOrbSpeed = (sCfg.orbSpeed || 205) * speedMult;
-      var riftOrbDmg = sCfg.orbDamage || 46;
-      var riftOrbR = sCfg.orbRadius || 10;
+      var warnDurR = Math.max(0.62, (sCfg.warnDuration || 1.05) / castSpeed);
+      var actDurR = sCfg.activeDuration || 1.35;
+      var crossLen = sCfg.crossLength || 775;
+      var crossW = sCfg.crossWidth || 35;
+      var riftDmg = sCfg.damage || 96;
+      var riftTick = sCfg.tickInterval || 0.34;
+      var riftOrbCount = sCfg.orbCount || 5;
+      var riftOrbSpeed = (sCfg.orbSpeed || 235) * speedMult;
+      var riftOrbDmg = sCfg.orbDamage || 48;
+      var riftOrbR = sCfg.orbRadius || 12.5;
       var boundsR = getWorldBoundsPad(140);
       var anchorX = player ? player.x : boss.x;
       var anchorY = player ? player.y : boss.y;
       var baseRiftAng = Math.random() * TWO_PI;
       var stepAng = TWO_PI / riftCount;
       for (var idx = 0; idx < riftCount; idx++) {
+        if (abyssRifts.length >= 6) abyssRifts.shift();
         var rAng = baseRiftAng + idx * stepAng;
         var rDist = randRange(spawnDistMin, spawnDistMax);
         var rx = clamp(anchorX + Math.cos(rAng) * rDist, boundsR.minX, boundsR.maxX);
@@ -9970,6 +10471,131 @@
       }
       boss.activeSkills.abyss_rift = warnDurR + actDurR;
       boss.skillCooldowns.abyss_rift = cd;
+      return true;
+    }
+
+    // 11. 深渊二阶段专属技能：猩瞳·天罚落雷阵（3 波追击落雷收束，每波留逃生缺口）
+    if (skillId === 'abyss_judgement') {
+      if ((boss.phase || 1) < 2) return false;
+      var jCounts = sCfg.waveCounts || [3, 4, 5];
+      var jInterval = sCfg.waveInterval || 0.58;
+      var jWarn = Math.max(0.72, (sCfg.warnDuration || 1.05) / castSpeed);
+      var jRad = sCfg.radius || 85;
+      var jDmg = sCfg.damage || 108;
+      var jPoolDur = sCfg.poolDuration || 2.0;
+      var jPoolDmg = sCfg.poolDamage || 32;
+      var jOrbN = sCfg.orbCount || 3;
+      var jOrbSpd = (sCfg.orbSpeed || 215) * speedMult;
+      var jOrbDmg = sCfg.orbDamage || 44;
+      var jBounds = getWorldBoundsPad(120);
+      for (var jw = 0; jw < jCounts.length; jw++) {
+        (function (waveIdx, cnt) {
+          var fireWave = function () {
+            if (boss.dead || !player || player.dead) return;
+            var baseA = Math.random() * TWO_PI;
+            var px0 = player.x + (player.vx || 0) * 0.25 * waveIdx;
+            var py0 = player.y + (player.vy || 0) * 0.25 * waveIdx;
+            for (var ji = 0; ji < cnt; ji++) {
+              var ja = baseA + (TWO_PI / (cnt + 1)) * ji;
+              var jd = waveIdx === 0 ? randRange(70, 210) : randRange(80, 260);
+              var jx = clamp(px0 + Math.cos(ja) * jd, jBounds.minX, jBounds.maxX);
+              var jy = clamp(py0 + Math.sin(ja) * jd, jBounds.minY, jBounds.maxY);
+              (function (tx, ty) {
+                spawnCircleTelegraph(tx, ty, jRad, jWarn, function () {
+                  if (boss.dead) return;
+                  if (W) {
+                    W.spawnRing(tx, ty, jRad * 1.15, '#E879F9', 8, 0.42);
+                    W.spawnBurst(tx, ty, 12, '#A855F7', 190, 'dot');
+                  }
+                  if (callbacks.onScreenShake) callbacks.onScreenShake(7);
+                  if (player && !player.dead && Math.hypot(player.x - tx, player.y - ty) <= jRad + player.radius * 0.85 && global.NaiwaSkills) {
+                    global.NaiwaSkills.damagePlayer(jDmg, tx, ty, enemies, makeDamageOpts('深渊奶虫', '猩瞳天罚', { isBeam: true, isNightmarePurple: true }));
+                  }
+                  var jp = spawnAcidPool(tx, ty, Math.round(jRad * 0.72), jPoolDur, jPoolDmg, false, '深渊奶虫', '天罚焦雷');
+                  if (jp) jp.isNightmarePurple = true;
+                  for (var ok = 0; ok < jOrbN; ok++) {
+                    var oa = Math.PI * 0.25 + (TWO_PI / jOrbN) * ok;
+                    var oEp = spawnEnemyProjectile(tx, ty, Math.cos(oa) * jOrbSpd, Math.sin(oa) * jOrbSpd, jOrbDmg, sCfg.orbRadius || 11, '#E879F9', false, 0, 'abyss_star', 520);
+                    if (oEp) { oEp.isNightmarePurple = true; tagHazardSource(oEp, boss, '天罚紫星'); }
+                  }
+                });
+              })(jx, jy);
+            }
+          };
+          if (waveIdx === 0) fireWave();
+          else scheduleBossEvent(waveIdx * jInterval, fireWave);
+        })(jw, jCounts[jw]);
+      }
+      if (W) W.spawnFloatingText(boss.x, boss.y - (boss.headRadius || 108) - 26, '⛈️ 猩瞳·天罚落雷阵！', '#F0ABFC', true);
+      boss.activeSkills.abyss_judgement = jCounts.length * jInterval + jWarn;
+      boss.skillCooldowns.abyss_judgement = cd;
+      return true;
+    }
+
+    // 12. 深渊二阶段专属技能：深渊日食·万瞳星陨（头/中/尾三连错拍震波 + 留缝双环紫星 + 收缩毒牙笼）
+    if (skillId === 'abyss_eclipse') {
+      if ((boss.phase || 1) < 2) return false;
+      var ecWarn = Math.max(0.82, (sCfg.warnDuration || 1.25) / castSpeed);
+      var ecWaves = sCfg.waveSpeeds || [340, 300, 260];
+      var ecWaveDmg = sCfg.waveDamage || 44;
+      var ecOrbN = sCfg.orbRingCount || 12;
+      var ecOrbSpd = (sCfg.orbSpeed || 255) * speedMult;
+      var ecOrbDmg = sCfg.orbDamage || 50;
+      if (W) {
+        W.spawnRing(boss.x, boss.y, 290, '#A855F7', 10, ecWarn);
+        W.spawnRing(boss.x, boss.y, 195, '#FACC15', 6, ecWarn);
+        W.spawnFloatingText(boss.x, boss.y - (boss.headRadius || 108) - 28, '🌑 深渊日食·万瞳星陨！', '#F0ABFC', true);
+      }
+      if (callbacks.onScreenShake) callbacks.onScreenShake(12);
+      scheduleBossEvent(ecWarn, function () {
+        if (boss.dead) return;
+        var segs = (boss.segments && boss.segments.length >= 3) ? boss.segments : [boss];
+        var nodes = [segs[0], segs[Math.floor(segs.length * 0.5)], segs[segs.length - 1]];
+        for (var ni = 0; ni < nodes.length; ni++) {
+          var nd = nodes[ni] || boss;
+          var ew = spawnSonicWave(nd.x, nd.y, ecWaves[ni % ecWaves.length], 680, ecWaveDmg, true, 12, false, { owner: boss, ownerName: '深渊奶虫', skillName: '深渊日食波' });
+          if (ew) ew.isNightmarePurple = true;
+        }
+        var gapA = Math.random() * TWO_PI;
+        for (var oi = 0; oi < ecOrbN; oi++) {
+          var oa = (TWO_PI / ecOrbN) * oi + gapA;
+          var d1 = Math.abs(Math.atan2(Math.sin(oa - gapA), Math.cos(oa - gapA)));
+          var d2 = Math.abs(Math.atan2(Math.sin(oa - (gapA + Math.PI)), Math.cos(oa - (gapA + Math.PI))));
+          if (d1 < 0.39 || d2 < 0.39) continue;
+          var ep = spawnEnemyProjectile(boss.x, boss.y, Math.cos(oa) * ecOrbSpd, Math.sin(oa) * ecOrbSpd, ecOrbDmg, sCfg.orbRadius || 12, '#E879F9', false, 0, 'abyss_star', 860);
+          if (ep) { ep.isNightmarePurple = true; tagHazardSource(ep, boss, '日食紫星'); }
+        }
+        if (callbacks.onScreenShake) callbacks.onScreenShake(15);
+      });
+      scheduleBossEvent(ecWarn + (sCfg.cageDelay || 1.35), function () {
+        if (boss.dead || !player || player.dead || shrinkingCages.length >= 1) return;
+        var cStartR = sCfg.cageStartRadius || 380;
+        var cMinR = sCfg.cageMinRadius || 58;
+        var cGapHalf = ((sCfg.cageGapWidthDeg || 46) * Math.PI / 180) * 0.5;
+        var cRot = Math.random() * TWO_PI;
+        var cOrbs = [];
+        for (var ci = 0; ci < 2; ci++) {
+          var aStart = ci * Math.PI + cGapHalf;
+          var aSpan = Math.PI - cGapHalf * 2;
+          for (var j = 0; j < 7; j++) {
+            var relA = aStart + aSpan * ((j + 0.5) / 7);
+            var wA = normalizeAngle(cRot + relA);
+            cOrbs.push({ relAngle: relA, angle: wA, x: player.x + Math.cos(wA) * cStartR, y: player.y + Math.sin(wA) * cStartR, dead: false });
+          }
+        }
+        shrinkingCages.push({
+          id: nextUid++, ownerName: '深渊奶虫', x: player.x, y: player.y,
+          radius: cStartR, currentRadius: cStartR, startRadius: cStartR, minRadius: cMinR,
+          warnTimer: 0.72, warnDuration: 0.72, timer: 2.3, shrinkDuration: 2.3,
+          rot: cRot, rotSpeed: 0.34, gapCount: 2, gapWidthRad: cGapHalf * 2,
+          gaps: [{ center: cRot, halfWidth: cGapHalf, relative: false }, { center: cRot + Math.PI, halfWidth: cGapHalf, relative: false }],
+          orbCount: 14, orbRadius: 13, damage: sCfg.cageDamage || 88, hitCooldown: 0, orbs: cOrbs
+        });
+        boss.activeSkills.shrinking_fang_cage = Math.max(boss.activeSkills.shrinking_fang_cage || 0, 3.02);
+        boss.skillCooldowns.shrinking_fang_cage = Math.max(boss.skillCooldowns.shrinking_fang_cage || 0, 5.5);
+      });
+      boss.activeSkills.abyss_eclipse = ecWarn + (sCfg.cageDelay || 1.30) + 1.4;
+      boss.skillCooldowns.abyss_eclipse = cd;
       return true;
     }
 
@@ -10027,6 +10653,7 @@
     clearNaichongHazards();
     clearEnemyProjectiles(boss.x, boss.y, 1100);
     telegraphs.length = 0;
+    scheduledEvents.length = 0;
     var W = global.NaiwaWorld;
     if (W) {
       W.spawnRing(boss.x, boss.y, 760, '#a855f7', 15, 1.15);
@@ -10530,8 +11157,10 @@
         // 钻地与冲锋互斥，且钻地不与高压电网同帧起手
         if (cid === 'burrow_rush' && ((boss.activeSkills.antenna_grid || 0) > 0 || isDashingMode)) continue;
         if (cid === 'carapace_reflect_dash' && (boss.burrowState !== 'surface' || isDashingMode)) continue;
-        if (cid === 'shrinking_fang_cage' && shrinkingCages.length >= 2) continue;
-        if (cid === 'abyss_rift' && (boss.phase || 1) < 2) continue;
+        if (cid === 'shrinking_fang_cage' && (shrinkingCages.length >= 1 || (boss.activeSkills.abyss_eclipse || 0) > 0)) continue;
+        if ((cid === 'abyss_rift' || cid === 'abyss_judgement' || cid === 'abyss_eclipse') && (boss.phase || 1) < 2) continue;
+        if (cid === 'abyss_judgement' && (boss.activeSkills.abyss_eclipse || 0) > 0) continue;
+        if (cid === 'abyss_eclipse' && (boss.activeSkills.abyss_judgement || 0) > 0) continue;
         readyList.push(cid);
       }
       if (readyList.length > 0) {
@@ -11304,7 +11933,15 @@
       }
     }
 
-    // 7) 更新红圈/红线预警
+    // 7) 更新红圈/红线预警与暂停安全延时事件队列
+    for (i = scheduledEvents.length - 1; i >= 0; i--) {
+      var sev = scheduledEvents[i];
+      sev.timer -= dt;
+      if (sev.timer <= 0) {
+        scheduledEvents.splice(i, 1);
+        if (sev.fn) sev.fn();
+      }
+    }
     for (i = telegraphs.length - 1; i >= 0; i--) {
       var tg = telegraphs[i];
       tg.timer -= dt;
@@ -11488,6 +12125,9 @@
               hitNeutralOrAllyDounai(spdt, ep.damage, ep.x, ep.y, player);
             }
           }
+        }
+        if (ep.isDogPoopBomb && !hitPlayerNow && !hitDounaiNow && ep.life <= 0) {
+          spawnLandedDogPoopMine(ep.x, ep.y, !!ep.dogPoopEmpowered, ep.dogPoopOwner, ep.ownerName, !!ep.isNightmarePurple, ep.dogPoopBurstDamage, ep.dogPoopBurstDelay);
         }
         finishEnemyProjectile(ep);
         enemyProjectiles.splice(i, 1);
@@ -11844,6 +12484,17 @@
               ebProj.isProjectile = true;
               ebProj.isNightmarePurple = true;
               tagHazardSource(ebProj, db.owner, '紫炎收尾弹');
+            }
+            if (dbCfg.breath.endBurstSecondWaveDelay > 0) {
+              var dOwnerRef = db.owner;
+              scheduleBossEvent(dbCfg.breath.endBurstSecondWaveDelay, function () {
+                if (!dOwnerRef || dOwnerRef.dead) return;
+                for (var ebi2 = 0; ebi2 < ebCount; ebi2++) {
+                  var eba2 = (TWO_PI / ebCount) * ebi2 + (Math.PI / ebCount);
+                  var ebProj2 = spawnEnemyProjectile(dOwnerRef.x, dOwnerRef.y, Math.cos(eba2) * (ebSpd * 0.92), Math.sin(eba2) * (ebSpd * 0.92), ebDmg, 10.5, '#E879F9', false);
+                  if (ebProj2) { ebProj2.isProjectile = true; ebProj2.isNightmarePurple = true; tagHazardSource(ebProj2, dOwnerRef, '紫炎二段余烬'); }
+                }
+              });
             }
           } else {
             var finN = 8;

@@ -13,6 +13,7 @@
   var trueBattleVignetteCanvas = null;
   var naichongVignetteCanvas = null;
   var smallPoopCanvas = null;
+  var smallPoopAirCanvas = null;
   var candyCanvas = null;
   var naichongBarActive = false;
 
@@ -7776,6 +7777,27 @@
     ctx.restore();
   }
 
+  function getSmallPoopAirSprite() {
+    if (!smallPoopAirCanvas) {
+      smallPoopAirCanvas = global.document.createElement('canvas');
+      smallPoopAirCanvas.width = smallPoopAirCanvas.height = 48;
+      var sprite = smallPoopAirCanvas.getContext('2d');
+      sprite.translate(24, 24);
+      sprite.fillStyle = clayGrad(sprite, 0, 0, 21, { hi: '#F5D793', mid: '#C68947', warm: '#9B5729', deep: '#592D20' });
+      for (var i = 0; i < 3; i++) {
+        sprite.beginPath();
+        sprite.ellipse(0, 8 - i * 8, 17 - i * 4.5, 6.8 - i, 0, 0, TWO_PI);
+        sprite.fill();
+      }
+      sprite.fillStyle = '#432820';
+      sprite.beginPath();
+      sprite.arc(-5, 3, 1.6, 0, TWO_PI);
+      sprite.arc(5, 3, 1.6, 0, TWO_PI);
+      sprite.fill();
+    }
+    return smallPoopAirCanvas;
+  }
+
   function drawSmallPoop(ctx, x, y) {
     if (!smallPoopCanvas) {
       smallPoopCanvas = global.document.createElement('canvas');
@@ -10431,6 +10453,27 @@
       ctx.arc(halfLen, 0, cThick * 0.56, 0, TWO_PI);
       ctx.fill();
 
+      ctx.restore();
+      return;
+    }
+    if (pKind === 'dog_poop_bomb' || proj.isDogPoopBomb) {
+      var poopSpin = (typeof proj.spinAngle === 'number' && proj.spinSpeed)
+        ? proj.spinAngle
+        : (typeof proj.life === 'number' ? -proj.life * 11 : ((proj.x || 0) + (proj.y || 0)) * 0.06);
+      if (!proj.arcDuration) {
+        drawGroundShadow(ctx, 0, 12, 13, 4.5, 0.36);
+      }
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(217, 154, 72, 0.42)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 16, poopSpin - 1.35, poopSpin - 0.15);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, 16, poopSpin + Math.PI - 1.35, poopSpin + Math.PI - 0.15);
+      ctx.stroke();
+      ctx.rotate(poopSpin);
+      ctx.drawImage(getSmallPoopAirSprite(), -18, -18, 36, 36);
       ctx.restore();
       return;
     }

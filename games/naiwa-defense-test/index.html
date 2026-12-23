@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#76c858" />
+  <title>【测试版】保卫奶蛙 · 十二星座黄金圣殿塔防</title>
+  <link rel="stylesheet" href="./style.css?v=20261223b1" />
+</head>
+<body>
+  <div id="appShell" class="app-shell">
+    <!-- 竖屏顶部轻量横屏提示条（参考雷霆摔车王，不遮挡操作） -->
+    <div id="landscapeTipBar" class="landscape-tip-wrap hidden" role="status" aria-live="polite">
+      <div class="landscape-tip-pill">
+        <span class="landscape-tip-text">横屏视野更佳，布防更爽快</span>
+        <button id="btnTipLandscape" class="landscape-tip-action" type="button">一键横屏</button>
+        <button id="btnTipDismiss" class="landscape-tip-close" type="button" aria-label="关闭横屏提示">×</button>
+      </div>
+    </div>
+
+    <!-- 轻量浮动提示（置于顶层，确保选关界面与战场内均清晰可见） -->
+    <div id="toastNotice" class="toast-notice hidden" role="status" aria-live="polite"></div>
+
+    <!-- 主游戏舞台 -->
+    <main id="gameStage" class="stage-wrap" aria-label="保卫奶蛙战场">
+      <canvas id="gameCanvas" aria-label="保卫奶蛙塔防画布"></canvas>
+
+      <!-- 保卫萝卜式清新顶栏 HUD -->
+      <header id="topHud" class="top-hud hidden" role="banner">
+        <div class="hud-group hud-nav">
+          <a id="btnBackLobby" class="hud-pill hud-btn-back" href="../../index.html" title="返回游戏大厅" aria-label="返回大厅">
+            <span class="hud-ico" aria-hidden="true">←</span>
+            <span class="hud-label">大厅</span>
+          </a>
+          <button id="btnStageMap" class="hud-pill hud-btn-map" type="button" title="返回选关" aria-label="返回选关">
+            <span class="hud-ico" aria-hidden="true">🗺️</span>
+            <span class="hud-label">选关</span>
+          </button>
+        </div>
+
+        <div class="hud-group hud-stats">
+          <div class="hud-stat-pill hud-gold-pill" title="当前奶蛙金币">
+            <span class="stat-ico" aria-hidden="true">🪙</span>
+            <strong id="hudGold" class="stat-val">460</strong>
+          </div>
+          <div class="hud-stat-pill hud-hp-pill" title="奶蛙剩余生命">
+            <span class="stat-ico" aria-hidden="true">🐸</span>
+            <strong id="hudLives" class="stat-val">10</strong><span class="stat-sub">/<span id="hudMaxLives">10</span></span>
+          </div>
+        </div>
+
+        <div class="hud-group hud-center">
+          <div id="hudWaveBox" class="hud-wave-pill">
+            <span id="hudStageName" class="wave-stage-name">第一宫 · 晨曦草坪</span>
+            <strong id="hudWaveText" class="wave-count">第 1/10 波</strong>
+          </div>
+          <button id="btnStartWave" class="hud-next-wave-btn hidden" type="button" title="提前召唤下一波">
+            <span aria-hidden="true">⚡</span>
+            <span id="btnStartWaveText">提前出怪</span>
+          </button>
+        </div>
+
+        <div class="hud-group hud-right">
+          <button id="btnSpeed" class="hud-icon-btn hud-btn-speed" type="button" data-speed="1" title="切换倍速 (1x/2x)" aria-label="切换倍速">
+            <strong id="speedLabel">1x</strong>
+          </button>
+          <button id="btnPause" class="hud-icon-btn hud-btn-pause" type="button" title="暂停游戏 (P)" aria-label="暂停游戏">
+            <span id="pauseIcon" aria-hidden="true">⏸</span>
+          </button>
+          <button id="btnMute" class="hud-icon-btn hud-btn-mute" type="button" title="音效开关 (M)" aria-label="音效开关">
+            <span id="muteIcon" aria-hidden="true">🔊</span>
+          </button>
+          <button id="btnHudLandscape" class="hud-icon-btn hud-btn-landscape" type="button" title="一键横屏" aria-label="一键横屏" aria-pressed="false">
+            <svg class="landscape-svg" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <rect x="3" y="6" width="14" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.1" />
+              <path d="M19.5 8.5A6.5 6.5 0 0 1 21 12.5M21 12.5l-2.3-1.4M21 12.5l1.3-2.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="14.2" cy="12" r="1.1" fill="currentColor" />
+            </svg>
+            <span id="hudLandscapeText" class="hud-landscape-text">横屏</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 黄金圣斗士 Boss 来袭横幅 -->
+      <div id="bossBanner" class="boss-banner hidden" role="alert" aria-live="assertive">
+        <div class="boss-banner-badge" id="bossBannerSymbol">♈</div>
+        <div class="boss-banner-body">
+          <div class="boss-banner-kicker">黄金圣斗士强袭！</div>
+          <strong id="bossBannerTitle" class="boss-banner-title">白羊座 · 穆</strong>
+          <div id="bossBannerSkill" class="boss-banner-skill">绝技：水晶墙护盾 · 周期生成护盾吸收伤害</div>
+        </div>
+      </div>
+
+      <!-- 底部轻量上阵星座条（查看本关 6 座星座塔与快捷说明） -->
+      <aside id="towerRosterBar" class="tower-roster-bar hidden" aria-label="本关上阵星座炮塔">
+        <div class="tower-roster-inner">
+          <div class="roster-hint" id="rosterHintText">点草地建塔 · 点障碍物集火爆金币</div>
+          <div id="rosterChips" class="roster-chips"></div>
+        </div>
+      </aside>
+
+      <!-- 选塔 / 升级 / 卖塔 悬浮轮盘容器 -->
+      <div id="radialMenu" class="radial-menu hidden" role="dialog" aria-label="炮塔操作轮盘">
+        <div class="radial-ring" aria-hidden="true"></div>
+        <!-- 1. 空地建塔轮盘（Part 2 动态注入 6 座本关星座塔按钮） -->
+        <div id="radialBuildPanel" class="radial-build-panel hidden">
+          <div id="radialBuildSlots" class="radial-build-slots"></div>
+        </div>
+        <!-- 2. 已有炮塔：升级 / 卖塔 悬浮轮盘 -->
+        <div id="radialUpgradePanel" class="radial-upgrade-panel hidden">
+          <div id="radialTowerInfo" class="radial-tower-info">
+            <div class="rti-head">
+              <strong id="rtiName">白羊座炮塔</strong>
+              <span id="rtiLevel" class="rti-lv">Lv.1</span>
+            </div>
+            <div id="rtiStats" class="rti-stats">攻击 18 · 射程 2.6 · 高频毛球</div>
+          </div>
+          <button id="btnUpgradeTower" class="radial-action-btn radial-btn-upgrade" type="button">
+            <span class="rab-ico" aria-hidden="true">⬆</span>
+            <strong id="upgradeBtnLabel" class="rab-label">升级</strong>
+            <span id="upgradeBtnCost" class="rab-cost">🪙 160</span>
+          </button>
+          <button id="btnSellTower" class="radial-action-btn radial-btn-sell" type="button">
+            <span class="rab-ico" aria-hidden="true">💰</span>
+            <strong class="rab-label">拆除</strong>
+            <span id="sellBtnRefund" class="rab-cost">+75</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 精美选关界面（3 大黄金十二宫主题章节） -->
+    <section id="stageSelectOverlay" class="overlay-screen stage-select-screen" aria-label="保卫奶蛙关卡选择">
+      <div class="select-shell">
+        <header class="select-header">
+          <div class="select-header-left">
+            <a class="clay-pill-btn btn-lobby-link" href="../../index.html">← 返回大厅</a>
+            <button id="btnOpenLeaderboard" class="clay-pill-btn btn-lb-link" type="button">🏆 排行榜</button>
+          </div>
+          <div class="select-title-block">
+            <div class="select-badge">软陶塔防 · 十二星座守护战</div>
+            <h1 class="select-title">保卫奶蛙</h1>
+            <p class="select-sub">布置十二星座萌系奶蛙炮塔，击碎道具爆金币，挡住十二宫黄金圣斗士！</p>
+          </div>
+          <div class="select-header-right">
+            <button id="btnSelectMute" class="clay-pill-btn" type="button" title="开关音效" aria-label="开关音效">🔊 音效</button>
+            <button id="btnSelectLandscape" class="clay-pill-btn btn-select-landscape" type="button" aria-pressed="false">📱 横屏</button>
+          </div>
+        </header>
+
+        <div id="stageCardGrid" class="stage-card-grid">
+          <!-- 第 1 关卡片 -->
+          <article class="stage-card theme-meadow" data-stage-index="0">
+            <div class="stage-card-top">
+              <span class="stage-chapter-tag">第一宫</span>
+              <span class="stage-medal-slot" data-medal-slot="0">未通关</span>
+            </div>
+            <div class="stage-card-visual">
+              <div class="stage-lock-pill" data-lock-slot="0" aria-hidden="true">🔒 通关上一关解锁</div>
+              <div class="stage-scene-emoji" aria-hidden="true">🌿☀️🍪</div>
+              <h2 class="stage-card-title">晨曦草坪</h2>
+              <p class="stage-card-desc">10 波攻势 · 曲折绿野小道与美味饼干宝箱，轻松上手星座配队。</p>
+            </div>
+            <div class="stage-meta-block">
+              <div class="stage-meta-row">
+                <span class="meta-k">精选星座塔</span>
+                <span class="meta-v">白羊 · 金牛 · 双子 · 巨蟹 · 水瓶 · 射手</span>
+              </div>
+              <div class="stage-meta-row">
+                <span class="meta-k">镇守圣斗士</span>
+                <span class="meta-v boss-v">穆 · 阿鲁迪巴 · 撒加 · 迪斯马斯克</span>
+              </div>
+            </div>
+            <div class="stage-card-foot">
+              <span class="stage-best-score" data-best-slot="0">最高分 --</span>
+              <button class="clay-primary-btn btn-play-stage" type="button" data-stage-index="0">出击防守</button>
+            </div>
+          </article>
+
+          <!-- 第 2 关卡片 -->
+          <article class="stage-card theme-sandstone" data-stage-index="1">
+            <div class="stage-card-top">
+              <span class="stage-chapter-tag">第二宫</span>
+              <span class="stage-medal-slot" data-medal-slot="1">未通关</span>
+            </div>
+            <div class="stage-card-visual">
+              <div class="stage-lock-pill" data-lock-slot="1" aria-hidden="true">🔒 通关上一关解锁</div>
+              <div class="stage-scene-emoji" aria-hidden="true">🏛️🌅🧀</div>
+              <h2 class="stage-card-title">黄金砂岩</h2>
+              <p class="stage-card-desc">11 波攻势 · 螺旋古道中心绝佳火力位，解锁光环、激光、剧毒与击退流！</p>
+            </div>
+            <div class="stage-meta-block">
+              <div class="stage-meta-row">
+                <span class="meta-k">精选星座塔</span>
+                <span class="meta-v">狮子 · 处女 · 天秤 · 天蝎 · 摩羯 · 双鱼</span>
+              </div>
+              <div class="stage-meta-row">
+                <span class="meta-k">镇守圣斗士</span>
+                <span class="meta-v boss-v">艾欧里亚 · 沙加 · 童虎 · 米罗</span>
+              </div>
+            </div>
+            <div class="stage-card-foot">
+              <span class="stage-best-score" data-best-slot="1">最高分 --</span>
+              <button class="clay-primary-btn btn-play-stage" type="button" data-stage-index="1">出击防守</button>
+            </div>
+          </article>
+
+          <!-- 第 3 关卡片 -->
+          <article class="stage-card theme-starlight" data-stage-index="2">
+            <div class="stage-card-top">
+              <span class="stage-chapter-tag">第三宫</span>
+              <span class="stage-medal-slot" data-medal-slot="2">未通关</span>
+            </div>
+            <div class="stage-card-visual">
+              <div class="stage-lock-pill" data-lock-slot="2" aria-hidden="true">🔒 通关上一关解锁</div>
+              <div class="stage-scene-emoji" aria-hidden="true">🌌✨💎</div>
+              <h2 class="stage-card-title">星穹神殿</h2>
+              <p class="stage-card-desc">12 波决战 · 星座王牌全明星阵容，直面最后四位黄金圣斗士终极试炼！</p>
+            </div>
+            <div class="stage-meta-block">
+              <div class="stage-meta-row">
+                <span class="meta-k">精选星座塔</span>
+                <span class="meta-v">白羊 · 处女 · 天秤 · 射手 · 水瓶 · 双鱼</span>
+              </div>
+              <div class="stage-meta-row">
+                <span class="meta-k">镇守圣斗士</span>
+                <span class="meta-v boss-v">艾俄洛斯 · 修拉 · 卡妙 · 阿布罗狄</span>
+              </div>
+            </div>
+            <div class="stage-card-foot">
+              <span class="stage-best-score" data-best-slot="2">最高分 --</span>
+              <button class="clay-primary-btn btn-play-stage" type="button" data-stage-index="2">出击防守</button>
+            </div>
+          </article>
+        </div>
+
+        <footer class="select-footer">
+          <div class="select-tip-line">
+            <span>💡 <strong>玩法提示：</strong>点击空地召唤星座奶蛙炮塔，点击饼干/宝箱可让炮塔集火击碎爆出大量金币，满血过关即可赢取<strong>金奶蛙</strong>与捧腹大笑庆典！</span>
+          </div>
+          <button id="btnCodexToggle" class="clay-pill-btn btn-codex" type="button">📖 星座图鉴</button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- 星座图鉴弹窗 -->
+    <div id="codexModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="十二星座炮塔与圣斗士图鉴">
+      <div class="modal-card modal-card-wide">
+        <div class="modal-head">
+          <h3>📖 十二星座守护图鉴</h3>
+          <button id="btnCloseCodex" class="modal-close-btn" type="button" aria-label="关闭图鉴">✕</button>
+        </div>
+        <div class="codex-tabs" role="tablist">
+          <button class="codex-tab is-active" type="button" data-codex-tab="towers">十二星座炮塔 (12)</button>
+          <button class="codex-tab" type="button" data-codex-tab="bosses">黄金圣斗士 Boss (12)</button>
+        </div>
+        <div id="codexGrid" class="codex-grid"></div>
+      </div>
+    </div>
+
+    <!-- 暂停弹窗 -->
+    <div id="pauseModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="游戏已暂停">
+      <div class="modal-card modal-card-compact">
+        <div class="modal-emoji" aria-hidden="true">🐸⏸️</div>
+        <h3 class="modal-title">战术暂停</h3>
+        <p class="modal-desc">奶蛙正在喝口奶茶歇一歇，随时可以继续布防。</p>
+        <div class="modal-stack-actions">
+          <button id="btnResume" class="clay-primary-btn" type="button">继续防守</button>
+          <button id="btnRestartFromPause" class="clay-secondary-btn" type="button">重新开始本关</button>
+          <button id="btnBackToSelectFromPause" class="clay-secondary-btn" type="button">返回章节选关</button>
+          <button id="btnMuteFromPause" class="clay-ghost-btn" type="button">🔊 音效：开启</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 通关 / 失败结算弹窗（含金/银/铜奶蛙评级与排行榜入口） -->
+    <div id="resultModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="关卡结算">
+      <div id="resultCard" class="modal-card result-card">
+        <div id="resultMedalWrap" class="result-medal-wrap medal-gold">
+          <div id="resultMedalIcon" class="result-medal-icon" aria-hidden="true">🐸👑</div>
+          <span id="resultMedalLabel" class="result-medal-label">金奶蛙 · 完美守护</span>
+        </div>
+        <h3 id="resultTitle" class="result-title">防守大胜利！捧腹大笑！</h3>
+        <p id="resultSubtitle" class="result-subtitle">所有黄金圣斗士都被击退，奶蛙笑得停不下来啦！</p>
+
+        <div id="resultStatsGrid" class="result-stats-grid">
+          <div class="res-stat-cell">
+            <span class="res-stat-k">完成波次</span>
+            <strong id="resStatWaves" class="res-stat-v">10/10</strong>
+          </div>
+          <div class="res-stat-cell">
+            <span class="res-stat-k">奶蛙生命</span>
+            <strong id="resStatLives" class="res-stat-v">10/10</strong>
+          </div>
+          <div class="res-stat-cell">
+            <span class="res-stat-k">击碎道具</span>
+            <strong id="resStatObs" class="res-stat-v">8/8</strong>
+          </div>
+          <div class="res-stat-cell">
+            <span class="res-stat-k">战绩评分</span>
+            <strong id="resStatScore" class="res-stat-v res-score-accent">12800</strong>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button id="btnResultNext" class="clay-primary-btn" type="button">挑战下一宫 →</button>
+          <button id="btnResultRetry" class="clay-secondary-btn" type="button">再战本关</button>
+          <button id="btnResultSelect" class="clay-secondary-btn" type="button">返回选关</button>
+          <button id="btnResultLeaderboard" class="clay-gold-btn" type="button">🏆 排行榜</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 按序引入核心脚本 -->
+  <script src="../../player-store.js?v=202612v5"></script>
+  <script src="./js/config.js?v=20261223b1"></script>
+  <script src="./js/audio.js?v=20261223b1"></script>
+  <script src="./js/renderer.js?v=20261223b7"></script>
+  <script src="./js/game.js?v=20261223b7"></script>
+</body>
+</html>
