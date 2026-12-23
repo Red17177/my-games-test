@@ -4827,10 +4827,10 @@
       }
 
       case 'sheep': {
-        // 奶羊（美术升级）：蓬松云朵羊毛绒团身躯 + 双螺旋鎏金大绵羊角 + 鎏金胸前围领 + 额前菱形金印
-        drawRoundedCapsule(ctx, -r * 0.38, r * 0.38, -r * 0.84, r * 0.68, r * 0.15, '#EFE6CE');
-        drawRoundedCapsule(ctx, -r * 0.02, r * 0.46, -r * 0.20, r * 0.84, r * 0.15, '#EFE6CE');
-        drawRoundedCapsule(ctx, r * 0.54, r * 0.38, r * 0.80, r * 0.64, r * 0.14, '#EFE6CE');
+        // 奶羊（美术升级·统一奶黄色）：蓬松奶黄云朵绒团身躯 + 双螺旋鎏金大绵羊角 + 鎏金胸前围领 + 额前菱形金印
+        drawRoundedCapsule(ctx, -r * 0.38, r * 0.38, -r * 0.84, r * 0.68, r * 0.15, bodyFill);
+        drawRoundedCapsule(ctx, -r * 0.02, r * 0.46, -r * 0.20, r * 0.84, r * 0.15, bodyFill);
+        drawRoundedCapsule(ctx, r * 0.54, r * 0.38, r * 0.80, r * 0.64, r * 0.14, bodyFill);
         ctx.fillStyle = '#5C503C';
         ctx.beginPath();
         ctx.ellipse(-r * 0.88, r * 0.70, r * 0.16, r * 0.11, -0.3, 0, TWO_PI);
@@ -4838,20 +4838,20 @@
         ctx.ellipse(r * 0.84, r * 0.66, r * 0.14, r * 0.10, 0.25, 0, TWO_PI);
         ctx.fill();
 
-        // 1) 蓬松云朵羊毛绒团身躯（基础躯干 + 7 团错落奶油白/暖米色绒毛团 + 顶部柔光高光弧）
-        ctx.fillStyle = '#F7EFE0';
+        // 1) 蓬松奶黄云朵羊毛绒团身躯（基础奶黄躯干 + 7 团错落暖奶黄绒毛团 + 顶部柔光高光弧）
+        ctx.fillStyle = bodyFill;
         ctx.beginPath();
         ctx.ellipse(r * 0.14, r * 0.16, r * 0.76, r * 0.50, 0, 0, TWO_PI);
         ctx.fill();
 
         var woolPuffs = [
-          { x: -r * 0.36, y: r * 0.14, rad: r * 0.31, col: '#F8F0DF', hi: false },
-          { x: -r * 0.08, y: r * 0.38, rad: r * 0.30, col: '#F3E8D2', hi: false },
-          { x: r * 0.34, y: r * 0.40, rad: r * 0.31, col: '#F5EBD6', hi: false },
-          { x: r * 0.74, y: r * 0.18, rad: r * 0.32, col: '#FBF5E8', hi: true },
-          { x: r * 0.56, y: -r * 0.18, rad: r * 0.33, col: '#FFFDF6', hi: true },
-          { x: r * 0.16, y: -r * 0.26, rad: r * 0.35, col: '#FFFDF7', hi: true },
-          { x: -r * 0.18, y: -r * 0.12, rad: r * 0.30, col: '#FCF7EC', hi: true }
+          { x: -r * 0.36, y: r * 0.14, rad: r * 0.31, col: '#F8CE52', hi: false },
+          { x: -r * 0.08, y: r * 0.38, rad: r * 0.30, col: '#F4C13A', hi: false },
+          { x: r * 0.34, y: r * 0.40, rad: r * 0.31, col: '#F6C846', hi: false },
+          { x: r * 0.74, y: r * 0.18, rad: r * 0.32, col: '#FDDC6E', hi: true },
+          { x: r * 0.56, y: -r * 0.18, rad: r * 0.33, col: '#FFE585', hi: true },
+          { x: r * 0.16, y: -r * 0.26, rad: r * 0.35, col: '#FFEB99', hi: true },
+          { x: -r * 0.18, y: -r * 0.12, rad: r * 0.30, col: '#FFE178', hi: true }
         ];
         for (var wpi = 0; wpi < woolPuffs.length; wpi++) {
           var wp = woolPuffs[wpi];
@@ -4859,11 +4859,11 @@
           ctx.beginPath();
           ctx.arc(wp.x, wp.y, wp.rad, 0, TWO_PI);
           ctx.fill();
-          ctx.strokeStyle = 'rgba(214, 198, 168, 0.42)';
+          ctx.strokeStyle = 'rgba(184, 126, 22, 0.42)';
           ctx.lineWidth = Math.max(1.2, r * 0.04);
           ctx.stroke();
           if (wp.hi) {
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+            ctx.strokeStyle = 'rgba(255, 251, 220, 0.74)';
             ctx.lineWidth = Math.max(1.4, r * 0.055);
             ctx.lineCap = 'round';
             ctx.beginPath();
@@ -4917,8 +4917,8 @@
         ctx.beginPath();
         ctx.ellipse(hx, hy, r * 0.45, r * 0.42, 0, 0, TWO_PI);
         ctx.fill();
-        // 头顶小团云朵绒毛
-        ctx.fillStyle = '#FFFDF7';
+        // 头顶小团奶黄云朵绒毛
+        ctx.fillStyle = '#FFE585';
         ctx.beginPath();
         ctx.arc(hx - r * 0.14, hy - r * 0.36, r * 0.16, 0, TWO_PI);
         ctx.arc(hx + r * 0.02, hy - r * 0.41, r * 0.18, 0, TWO_PI);
