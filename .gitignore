@@ -1,0 +1,5 @@
+# 备份与临时文件不提交到 GitHub
+_backups/
+.DS_Store
+Thumbs.db
+*.tmp

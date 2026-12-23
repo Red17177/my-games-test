@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0d051a" />
+  <title>奶蛙的试炼：噩梦难度（噩梦平衡测试版）</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="game-shell">
+    <!-- 全屏游戏画布 -->
+    <canvas id="gameCanvas" aria-label="奶蛙的试炼游戏画布"></canvas>
+
+    <!-- 屏幕受击红晕 / 狂暴压迫暗角 -->
+    <div id="damageVignette" class="screen-vignette" aria-hidden="true"></div>
+    <div id="rageVignette" class="rage-vignette" aria-hidden="true"></div>
+
+    <!-- 触屏底部虚拟摇杆舒适响应区（仅触屏显示微弱导引，由样式定义防误触热区） -->
+    <div id="joystickZone" class="joystick-zone" aria-hidden="true">
+      <div class="joystick-zone-hint">
+        <span class="joystick-ghost-ring"></span>
+        <span class="joystick-ghost-text">按住滑动移动</span>
+      </div>
+    </div>
+
+    <!-- 触屏动态虚拟摇杆（按住浮现） -->
+    <div id="touchJoystick" class="touch-joystick hidden" aria-hidden="true">
+      <div id="joystickBase" class="joystick-base">
+        <div id="joystickKnob" class="joystick-knob"></div>
+      </div>
+    </div>
+
+    <!-- 顶部全宽经验条 -->
+    <div class="exp-bar-wrap" aria-label="经验值进度">
+      <div class="exp-bar-track">
+        <div id="hudExpFill" class="exp-bar-fill" style="width: 0%;"></div>
+      </div>
+      <div id="hudExpText" class="exp-bar-label">LV.1 · 0 / 42</div>
+    </div>
+
+    <!-- 极简半透明顶部计时胶囊（紧贴经验条下方居中，不遮挡视野） -->
+    <div class="timer-capsule" aria-live="off">
+      <div class="timer-main">
+        <span id="hudTimer" class="timer-digits num-tabular">00:00</span>
+        <span class="timer-target">/ 07:35</span>
+      </div>
+      <span id="hudWaveLabel" class="wave-label">00:00 草地热身 · 00:20 奶牛首秀</span>
+    </div>
+
+    <!-- 主 HUD 浮层（不阻挡画布触控，交互组件单独开启 pointer-events 防误触摇杆） -->
+    <div id="hudLayer" class="hud-layer">
+      <!-- 顶部三栏 HUD -->
+      <header class="hud-top">
+        <!-- 左上角：返回大厅 + 玩家状态 + 技能栏 -->
+        <div class="hud-left">
+          <div class="hud-left-row">
+            <a class="back-hall-btn" href="../../index.html" title="返回游戏合集大厅">← 返回游戏大厅</a>
+            <div class="mini-stat-pill" title="已击杀数量">
+              <span class="mini-icon" aria-hidden="true">⚔️</span>
+              <strong id="hudKills" class="num-tabular">0</strong>
+            </div>
+            <div class="mini-stat-pill zodiac-pill" title="已击败十二生肖 Boss">
+              <span class="mini-icon" aria-hidden="true">🐲</span>
+              <strong id="hudZodiacDefeated" class="num-tabular">0/12</strong>
+            </div>
+          </div>
+
+          <!-- 玩家生命与等级胶囊 -->
+          <div class="player-status-card" aria-label="主角生命值与等级">
+            <div class="level-badge" id="hudLevelBadge">LV.1</div>
+            <div class="hp-group">
+              <div class="hp-header">
+                <span class="hp-title">火柴人 HP</span>
+                <strong id="hudHpText" class="hp-value num-tabular">110 / 110</strong>
+              </div>
+              <div class="hp-track">
+                <div id="hudHpDelayed" class="hp-delayed" style="width: 100%;"></div>
+                <div id="hudHpFill" class="hp-fill" style="width: 100%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 技能与神装槽位 -->
+          <div class="skills-hud" aria-label="已装备技能">
+            <div id="hudActiveSkills" class="skill-slot-row" title="主动技能（最多6个）">
+              <div class="skill-slot empty"></div>
+              <div class="skill-slot empty"></div>
+              <div class="skill-slot empty"></div>
+              <div class="skill-slot empty"></div>
+              <div class="skill-slot empty"></div>
+              <div class="skill-slot empty"></div>
+            </div>
+            <div id="hudPassiveSkills" class="skill-slot-row passive-row" title="被动属性与彩蛋神装"></div>
+            <div id="hudRelicBadges" class="relic-badges-row" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </div>
+
+        <!-- 顶部居中：中期奶鸽血条 + 终极 Boss 双阶段血条 + 活跃生肖/彩蛋芯片（无 Boss 时零占用） -->
+        <div class="hud-center">
+          <!-- 中期大 Boss「奶鸽」专属独立双段血条 -->
+          <div id="midBossBar" class="boss-bar-panel naige-bar hidden" role="status" aria-live="polite">
+            <div class="boss-bar-top">
+              <span id="midBossPhaseBadge" class="boss-phase-badge phase-1">一阶段 · 粘土胖鸽</span>
+              <strong id="midBossName" class="boss-name">中期大 Boss：奶鸽</strong>
+              <span id="midBossHpText" class="boss-hp-num num-tabular">100%</span>
+            </div>
+            <div class="boss-hp-track">
+              <div id="midBossHpDelayed" class="boss-hp-delayed" style="width: 100%;"></div>
+              <div id="midBossHpFill" class="boss-hp-fill" style="width: 100%;"></div>
+              <div class="boss-phase-divider" title="50% 血量展开圣洁天使翅膀！"></div>
+            </div>
+            <div id="midBossMeta" class="mid-boss-meta">🥚 场中奶蛋 0 · 🐥 篮球鸡仔 0</div>
+          </div>
+
+          <!-- 终极 Boss 双阶段大血条（奶蛙降临或激战时显示） -->
+          <div id="finalBossBar" class="boss-bar-panel hidden" role="status" aria-live="polite">
+            <div class="boss-bar-top">
+              <span id="finalBossPhaseBadge" class="boss-phase-badge phase-1">一阶段 · 碾压大笑</span>
+              <strong id="finalBossName" class="boss-name">终极 Boss：大笑奶蛙</strong>
+              <span id="finalBossHpText" class="boss-hp-num num-tabular">100%</span>
+            </div>
+            <div class="boss-hp-track">
+              <div id="finalBossHpDelayed" class="boss-hp-delayed" style="width: 100%;"></div>
+              <div id="finalBossHpFill" class="boss-hp-fill" style="width: 100%;"></div>
+              <div class="boss-phase-divider" title="50% 血量进入狂暴二阶段"></div>
+            </div>
+            <div id="finalBossRageWrap" class="boss-rage-wrap locked">
+              <div class="boss-rage-track">
+                <div id="finalBossRageFill" class="boss-rage-fill" style="width: 0%;"></div>
+              </div>
+              <span id="finalBossRageLabel" class="boss-rage-label">🔒 50%解锁狂笑</span>
+            </div>
+            <!-- 终极三兄弟总决战：第 2 行左右并排等宽迷你副血条 -->
+            <div id="triBrotherRow" class="tri-brother-row hidden">
+              <div id="brotherNiulaiBar" class="mini-brother-card">
+                <div class="mini-brother-head">
+                  <span>🐂 牛来 <em id="brotherNiulaiFrenzy" class="frenzy-mini hidden">⚡</em></span>
+                  <span id="brotherNiulaiHpText" class="num-tabular">100%</span>
+                </div>
+                <div class="mini-brother-track"><div id="brotherNiulaiFill" class="mini-brother-fill niulai" style="width: 100%;"></div></div>
+              </div>
+              <div id="brotherDaishuBar" class="mini-brother-card">
+                <div class="mini-brother-head">
+                  <span>🦘 袋鼠 <em id="brotherDaishuFrenzy" class="frenzy-mini hidden">⚡</em></span>
+                  <span id="brotherDaishuHpText" class="num-tabular">100%</span>
+                </div>
+                <div class="mini-brother-track"><div id="brotherDaishuFill" class="mini-brother-fill daishu" style="width: 100%;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 活跃生肖/彩蛋 Boss 紧凑状态栏（由脚本动态填充） -->
+          <div id="activeBossChips" class="boss-chips-row"></div>
+        </div>
+
+        <!-- 右上角：操作按钮（横屏、静音、暂停）+ 半透明圆角小地图 -->
+        <div class="hud-right">
+          <div class="hud-right-actions">
+            <button type="button" id="btnLandscape" class="hud-icon-btn hud-btn-landscape" title="一键横屏" aria-label="一键横屏" aria-pressed="false">
+              <svg class="hud-landscape-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2.5" y="8.5" width="19" height="11" rx="2.4" />
+                <line x1="18.2" y1="12.3" x2="18.2" y2="15.7" />
+                <path d="M6.8 6.2A7.2 7.2 0 0 1 16.8 5.4" />
+                <path d="M15.5 2.6L17 5.4L14 5.9" />
+              </svg>
+            </button>
+            <button type="button" id="btnMute" class="hud-icon-btn" title="切换音效" aria-label="切换音效">🔊</button>
+            <button type="button" id="btnPause" class="hud-icon-btn" title="暂停游戏 (P / Esc)" aria-label="暂停游戏">⏸</button>
+          </div>
+
+          <div id="minimapWrap" class="minimap-wrap" aria-label="战场小地图">
+            <canvas id="minimapCanvas" width="128" height="128"></canvas>
+            <span class="minimap-tag">MAP</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Boss 降临 / 彩蛋神装 / 阶段切换 顶部公告横幅 -->
+      <div id="alertBanner" class="alert-banner hidden" role="alert" aria-live="assertive">
+        <span id="alertBadge" class="alert-badge">WARNING</span>
+        <div class="alert-text-wrap">
+          <strong id="alertTitle" class="alert-title">阶段 Boss 降临！</strong>
+          <span id="alertSub" class="alert-sub">十二生肖奶黄正在逼近，绝不会自行消失！</span>
+        </div>
+      </div>
+
+      <!-- 底部操作微提示（游戏开始数秒后自动淡出） -->
+      <div id="controlHint" class="control-hint hidden">
+        <span class="hint-pc">WASD / 方向键移动 · 技能全自动释放 · P / Esc 暂停</span>
+        <span class="hint-touch">左手按住屏幕任意位置拖出虚拟摇杆 · 技能全自动释放</span>
+      </div>
+    </div>
+
+    <div id="nightmareCornerTag">💀 噩梦</div>
+
+    <!-- 开始界面弹窗（全屏实时 Canvas 演示 + 上下通透布局，对齐普通版结构） -->
+    <div id="startModal" class="modal-backdrop poster-modal" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+      <div class="poster-top-bar">
+        <div class="brand-badge nightmare-brand-badge">💀 深渊高难割草 · 噩梦试炼</div>
+        <h1 id="startTitle" class="game-title">奶蛙的试炼：噩梦难度（噩梦平衡测试版）</h1>
+        <p class="game-subtitle">直面暗紫雷暴强化的十二生肖与四蛋终极融合，挺过深渊奶虫二阶段蜕变！</p>
+        <div class="best-record-bar">
+          <span>🏆 最佳生存：<strong id="startBestTime">00:00</strong></span>
+          <span>🔥 通关：<strong id="startClears">0 次</strong></span>
+          <span>💀 最高击杀：<strong id="startBestKills">0</strong></span>
+        </div>
+      </div>
+
+      <div class="poster-stage-window" aria-hidden="true"></div>
+
+      <div class="poster-bottom-dock">
+        <div class="weapon-picker-section" id="startWeaponPicker" role="group" aria-label="选择初始武器">
+          <div class="weapon-picker-grid" id="weaponPickerGrid">
+            <button type="button" class="weapon-pick-btn active" data-weapon="random">
+              <span class="weapon-pick-ico">🎲</span>
+              <span class="weapon-pick-name">随机开局</span>
+              <span class="weapon-pick-tag">随机抽取武器</span>
+            </button>
+          </div>
+        </div>
+        <div class="poster-tip-row">💻 WASD/方向键 · 📱 左手任意拖拽摇杆 · ⚡ 全技能自动瞄准</div>
+        <div class="modal-actions">
+          <button type="button" id="btnStartGame" class="btn-primary btn-lg">开始噩梦试炼</button>
+          <button type="button" id="btnStartBoard" class="btn-secondary">🏆 噩梦排行榜</button>
+          <a class="btn-ghost" href="../../index.html">← 返回大厅</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 升级三选一弹窗 -->
+    <div id="levelUpModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="levelUpTitle">
+      <div class="modal-card levelup-card">
+        <div class="levelup-header">
+          <div class="levelup-pill" id="levelUpBadge">LEVEL UP · LV.2</div>
+          <h2 id="levelUpTitle" class="modal-title">选择一项试炼强化</h2>
+          <p class="modal-desc">点击卡片或按数字键 <strong>1 / 2 / 3</strong> 立即生效</p>
+        </div>
+
+        <div id="upgradeCardsContainer" class="upgrade-cards-grid" role="listbox" aria-label="三选一技能列表">
+          <!-- 由 skills.js 动态渲染 3 张卡片 -->
+        </div>
+
+        <div class="levelup-footer">
+          <button type="button" id="btnRerollUpgrade" class="btn-secondary btn-sm">
+            🎲 刷新选项 (<span id="rerollCountText">2</span>)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 暂停弹窗 -->
+    <div id="pauseModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+      <div class="modal-card compact-card">
+        <div class="brand-badge">PAUSED · 试炼暂停</div>
+        <h2 id="pauseTitle" class="modal-title">喘口气再继续割草</h2>
+        <p class="modal-desc">当前生存时间 <strong id="pauseTimeVal">00:00</strong> · 击杀 <strong id="pauseKillsVal">0</strong></p>
+
+        <div id="pauseBuildSummary" class="build-summary-box">
+          <!-- 动态展示当前技能与属性概览 -->
+        </div>
+
+        <div class="modal-actions vertical-actions">
+          <button type="button" id="btnResume" class="btn-primary">继续试炼</button>
+          <button type="button" id="btnPauseRestart" class="btn-secondary">重新开始</button>
+          <a class="btn-ghost" href="../../index.html">← 返回游戏大厅</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 通关 / 失败结算弹窗 -->
+    <div id="resultModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+      <div class="modal-card result-card" tabindex="0">
+        <div id="resultBadge" class="brand-badge over-badge">TRIAL ENDED</div>
+        <h2 id="resultTitle" class="modal-title">火柴人倒下了！</h2>
+        <div id="killedByBanner" class="killed-by-banner hidden" role="status" aria-live="polite">
+          <span class="killed-by-icon" aria-hidden="true">☠️</span>
+          <span id="killedByText" class="killed-by-text">被【战场流弹】击败</span>
+        </div>
+        <p id="resultSub" class="modal-desc">大笑奶蛙正在屏幕外拍着肚皮狂笑，调整技能构筑再来复仇！</p>
+        <div id="nightmareHonor" class="nightmare-honor hidden">
+          <strong>【深渊弑神者 · 噩梦制霸】</strong>
+          <span>荣耀验证短码 <code id="nightmareHonorCode"></code></span>
+        </div>
+
+        <div id="victoryLaughStage" class="victory-laugh-stage hidden">
+          <canvas id="victoryLaughCanvas" width="220" height="142"></canvas>
+        </div>
+
+        <div class="result-metrics">
+          <div class="metric-row">
+            <span>本次生存时长</span>
+            <strong id="finalTimeVal" class="num-tabular">00:00</strong>
+          </div>
+          <div class="metric-row">
+            <span>最终达到等级</span>
+            <strong id="finalLevelVal" class="num-tabular">LV.1</strong>
+          </div>
+          <div class="metric-row">
+            <span>累计割草击杀</span>
+            <strong id="finalKillsVal" class="num-tabular">0</strong>
+          </div>
+          <div class="metric-row">
+            <span>击败生肖 Boss</span>
+            <strong id="finalZodiacVal" class="num-tabular">0 / 12</strong>
+          </div>
+          <div class="metric-row">
+            <span>击败中立 Boss</span>
+            <strong id="finalEasterVal" class="num-tabular">0</strong>
+          </div>
+          <div id="nightmareRunMetrics" class="nightmare-run-metrics"></div>
+          <div class="metric-row metric-best">
+            <span>历史最佳生存</span>
+            <strong id="finalBestTimeVal" class="num-tabular">00:00</strong>
+          </div>
+          <div class="metric-row metric-rank">
+            <span>🏆 噩梦实时榜 <small>UID <span id="finalUidVal">------------</span></small></span>
+            <strong id="finalRankVal">未上榜</strong>
+          </div>
+        </div>
+
+        <span id="nightmareWitness" class="nightmare-witness hidden">💗 神秘羁绊见证</span>
+        <h3 class="nightmare-build-heading">终局构筑</h3>
+        <div id="resultBuildTags" class="result-build-tags"></div>
+
+        <div class="modal-actions">
+          <button type="button" id="btnRetry" class="btn-primary btn-lg">再来一局！</button>
+          <button type="button" id="btnResultMenu" class="btn-secondary">返回封面</button>
+          <button type="button" id="btnLocalBoard" class="btn-secondary">🏆 噩梦排行榜</button>
+          <a class="btn-ghost" href="../../index.html#leaderboard">总榜</a>
+          <a class="btn-ghost" href="../../index.html">返回大厅</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 原生普通脚本按严格依赖顺序加载（全部相对路径，严禁 ES Module） -->
+  <script src="../../player-store.js?v=202612v5"></script>
+  <script src="js/config.js?v=20261219b1"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/renderer.js?v=20261219b1"></script>
+  <script src="js/world.js"></script>
+  <script src="js/skills.js?v=20261219b1"></script>
+  <script src="js/enemies.js?v=20261219b1"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

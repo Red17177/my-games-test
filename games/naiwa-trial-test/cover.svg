@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="bgGrass" cx="50%" cy="46%" r="65%">
+      <stop offset="0%" stop-color="#69A84B" />
+      <stop offset="65%" stop-color="#4A8235" />
+      <stop offset="100%" stop-color="#2B5221" />
+    </radialGradient>
+    <radialGradient id="clayBody" cx="38%" cy="28%" r="68%">
+      <stop offset="0%" stop-color="#FFF29C" />
+      <stop offset="46%" stop-color="#FFD447" />
+      <stop offset="84%" stop-color="#F2A41A" />
+      <stop offset="100%" stop-color="#CC750E" />
+    </radialGradient>
+    <radialGradient id="clayBelly" cx="46%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#FFFDF5" />
+      <stop offset="65%" stop-color="#FFF0C4" />
+      <stop offset="100%" stop-color="#EED08B" />
+    </radialGradient>
+    <radialGradient id="mouthGrad" cx="50%" cy="60%" r="58%">
+      <stop offset="0%" stop-color="#A62B2B" />
+      <stop offset="60%" stop-color="#4A1115" />
+      <stop offset="100%" stop-color="#200507" />
+    </radialGradient>
+    <radialGradient id="waveGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFD447" stop-opacity="0.32" />
+      <stop offset="70%" stop-color="#FF5A5F" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#FF5A5F" stop-opacity="0" />
+    </radialGradient>
+    <filter id="softShadow" x="-20%" y="-15%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#193312" flood-opacity="0.4" />
+    </filter>
+  </defs>
+
+  <!-- 草地背景 -->
+  <rect width="640" height="360" fill="url(#bgGrass)" />
+
+  <!-- 四角冷杉树林轮廓 -->
+  <g fill="#235524" opacity="0.88">
+    <polygon points="48,18 96,110 0,110" />
+    <polygon points="108,0 148,78 68,78" />
+    <polygon points="592,16 640,112 544,112" />
+    <polygon points="536,0 578,76 494,76" />
+    <polygon points="42,240 94,358 -10,358" />
+    <polygon points="598,246 650,360 546,360" />
+  </g>
+
+  <!-- 大笑奶蛙环形声波 -->
+  <g transform="translate(432, 162)">
+    <circle r="168" fill="url(#waveGlow)" />
+    <circle r="118" fill="none" stroke="#FFE066" stroke-width="5" opacity="0.65" />
+    <circle r="146" fill="none" stroke="#FF8C42" stroke-width="4" opacity="0.45" />
+    <circle r="172" fill="none" stroke="#FF4D6D" stroke-width="3" opacity="0.3" />
+  </g>
+
+  <!-- 经验球点缀 -->
+  <g>
+    <circle cx="152" cy="252" r="8" fill="#4ADE80" />
+    <circle cx="174" cy="268" r="9" fill="#38BDF8" />
+    <circle cx="136" cy="276" r="7" fill="#4ADE80" />
+    <circle cx="204" cy="282" r="10" fill="#C084FC" />
+    <circle cx="240" cy="262" r="8" fill="#FFD447" />
+  </g>
+
+  <!-- 左侧：极简黑色火柴人主角 + 旋转青光飞剑 + 狂风斩击弧形刀光 -->
+  <g transform="translate(212, 206)">
+    <!-- 旋转飞剑轨迹 -->
+    <circle r="66" fill="none" stroke="#38BDF8" stroke-width="4" stroke-dasharray="48 24" opacity="0.72" />
+    <!-- 旋转飞剑 3 把 -->
+    <polygon points="74,0 56,-8 60,0 56,8" fill="#E0F2FE" />
+    <polygon points="-38,-62 -52,-46 -42,-48 -36,-38" fill="#38BDF8" />
+    <polygon points="-40,60 -56,48 -44,46 -38,36" fill="#38BDF8" />
+    <!-- 狂风斩击：凌厉三层月牙刀光 -->
+    <g>
+      <path d="M 46,-76 A 92 92 0 0 1 56,74 A 72 72 0 0 0 68,0 A 72 72 0 0 0 46,-76 Z" fill="#F43F5E" opacity="0.78" />
+      <path d="M 52,-68 A 88 88 0 0 1 60,66 A 76 76 0 0 0 74,0 A 76 76 0 0 0 52,-68 Z" fill="#FDA4AF" opacity="0.92" />
+      <path d="M 58,-56 A 84 84 0 0 1 64,56" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.95" />
+    </g>
+    <!-- 地面影子 -->
+    <ellipse cx="0" cy="26" rx="18" ry="7" fill="#183412" opacity="0.38" />
+    <!-- 极简火柴人 -->
+    <circle cx="0" cy="-24" r="9.5" fill="#111115" />
+    <path d="M0,-14.5 L0,7 M0,-9 L-14,1 M0,-9 L16,-2 M0,7 L-13,24 M0,7 L14,24"
+          stroke="#111115" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+    <!-- 手中青剑 -->
+    <line x1="16" y1="-2" x2="34" y2="-18" stroke="#38BDF8" stroke-width="4.5" stroke-linecap="round" />
+    <!-- 头顶小绿血条 -->
+    <rect x="-24" y="-46" width="48" height="7" rx="3" fill="#0F172A" opacity="0.8" />
+    <rect x="-22" y="-44" width="38" height="3.5" rx="1.5" fill="#4ADE80" />
+  </g>
+
+  <!-- 右侧：拟 3D 奶黄粘土质感大笑奶蛙 -->
+  <g transform="translate(432, 174)" filter="url(#softShadow)">
+    <ellipse cx="0" cy="100" rx="76" ry="26" fill="#183412" opacity="0.35" />
+    <!-- 鸭蹼双脚 -->
+    <ellipse cx="-34" cy="96" rx="22" ry="9" fill="#5A503E" />
+    <ellipse cx="34" cy="96" rx="22" ry="9" fill="#5A503E" />
+    <!-- 胖胖的奶黄身躯 -->
+    <path d="M0,-92 C36,-92 48,-54 58,-28 C94,-4 98,58 66,80 C34,98 -34,98 -66,80 C-98,58 -94,-4 -58,-28 C-48,-54 -36,-92 0,-92 Z"
+          fill="url(#clayBody)" />
+    <!-- 奶油大肚皮 -->
+    <ellipse cx="0" cy="20" rx="52" ry="46" fill="url(#clayBelly)" />
+    <!-- 捂肚双臂与深灰手掌 -->
+    <path d="M-64,-12 C-86,10 -78,42 -36,42 C-24,42 -20,28 -30,20 C-44,16 -52,6 -52,-8 Z" fill="url(#clayBody)" />
+    <path d="M64,-12 C86,10 78,42 36,42 C24,42 20,28 30,20 C44,16 52,6 52,-8 Z" fill="url(#clayBody)" />
+    <ellipse cx="-28" cy="30" rx="15" ry="10" transform="rotate(10 -28 30)" fill="#5F5542" />
+    <ellipse cx="28" cy="30" rx="15" ry="10" transform="rotate(-10 28 30)" fill="#5F5542" />
+    <!-- 仰天弯弯笑眼 -->
+    <path d="M-34,-68 Q-20,-80 -8,-69" fill="none" stroke="#4D2C08" stroke-width="5" stroke-linecap="round" />
+    <path d="M8,-69 Q20,-80 34,-68" fill="none" stroke="#4D2C08" stroke-width="5" stroke-linecap="round" />
+    <!-- 魔性大嘴 + 白牙 + 舌头 -->
+    <path d="M-30,-56 Q0,-72 30,-56 C32,-26 18,-14 0,-14 C-18,-14 -32,-26 -30,-56 Z" fill="url(#mouthGrad)" />
+    <path d="M-24,-55 Q0,-66 24,-55 L20,-45 Q0,-51 -20,-45 Z" fill="#FFFDF5" />
+    <ellipse cx="0" cy="-24" rx="16" ry="7.5" fill="#DE5454" />
+  </g>
+
+  <!-- 顶部标题角标 -->
+  <g transform="translate(26, 24)">
+    <rect width="234" height="58" rx="16" fill="#122114" fill-opacity="0.82" stroke="#FFD447" stroke-opacity="0.55" stroke-width="2" />
+    <text x="18" y="34" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="900" fill="#FFE680">奶蛙的试炼</text>
+    <text x="18" y="50" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="11" font-weight="700" fill="#D9F99D">ROGUELIKE 割草生存 · 10分钟试炼</text>
+  </g>
+</svg>

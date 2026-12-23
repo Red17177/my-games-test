@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <!-- 深渊暗紫雷暴草场径向渐变 -->
+    <radialGradient id="bgAbyss" cx="50%" cy="46%" r="68%">
+      <stop offset="0%" stop-color="#3B1C5A" />
+      <stop offset="60%" stop-color="#230F3A" />
+      <stop offset="100%" stop-color="#120620" />
+    </radialGradient>
+    <!-- 奶黄粘土主体渐变（与普通版同源画风） -->
+    <radialGradient id="clayBody" cx="38%" cy="28%" r="68%">
+      <stop offset="0%" stop-color="#FFF29C" />
+      <stop offset="46%" stop-color="#FFD447" />
+      <stop offset="84%" stop-color="#F2A41A" />
+      <stop offset="100%" stop-color="#CC750E" />
+    </radialGradient>
+    <!-- 奶油大肚皮渐变 -->
+    <radialGradient id="clayBelly" cx="46%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#FFFDF5" />
+      <stop offset="65%" stop-color="#FFF0C4" />
+      <stop offset="100%" stop-color="#EED08B" />
+    </radialGradient>
+    <!-- 魔性大嘴渐变 -->
+    <radialGradient id="mouthGrad" cx="50%" cy="60%" r="58%">
+      <stop offset="0%" stop-color="#B91C3B" />
+      <stop offset="60%" stop-color="#4A0D1E" />
+      <stop offset="100%" stop-color="#1B030A" />
+    </radialGradient>
+    <!-- 紫红狂笑声波光晕 -->
+    <radialGradient id="waveGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E879F9" stop-opacity="0.34" />
+      <stop offset="55%" stop-color="#FB7185" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#7E22CE" stop-opacity="0" />
+    </radialGradient>
+    <!-- 深渊黑紫奶虫体节粘土渐变 -->
+    <radialGradient id="wormSeg" cx="35%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#581C87" />
+      <stop offset="52%" stop-color="#2E1065" />
+      <stop offset="88%" stop-color="#16072B" />
+      <stop offset="100%" stop-color="#0B0317" />
+    </radialGradient>
+    <!-- 火柴人背衬微光（确保极简黑火柴人在深紫背景中锐利清晰） -->
+    <radialGradient id="heroAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#C084FC" stop-opacity="0.38" />
+      <stop offset="60%" stop-color="#6B21A8" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#120620" stop-opacity="0" />
+    </radialGradient>
+    <filter id="softShadow" x="-20%" y="-15%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#090212" flood-opacity="0.56" />
+    </filter>
+  </defs>
+
+  <!-- 深渊暗紫草场背景 -->
+  <rect width="640" height="360" fill="url(#bgAbyss)" />
+
+  <!-- 四角暗紫冷杉树林轮廓（对齐普通版构图） -->
+  <g fill="#1A0A2E" opacity="0.92">
+    <polygon points="48,18 96,110 0,110" />
+    <polygon points="108,0 148,78 68,78" />
+    <polygon points="592,16 640,112 544,112" />
+    <polygon points="536,0 578,76 494,76" />
+    <polygon points="42,240 94,358 -10,358" />
+    <polygon points="598,246 650,360 546,360" />
+  </g>
+
+  <!-- 高对比霓虹紫红闪电裂纹 -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 左上到中场紫电 -->
+    <polyline points="260,0 244,44 268,74 236,124 252,148" stroke="#C084FC" stroke-width="6" opacity="0.28" />
+    <polyline points="260,0 244,44 268,74 236,124 252,148" stroke="#E9D5FF" stroke-width="2.2" opacity="0.92" />
+    <!-- 中下紫红裂纹 -->
+    <polyline points="86,158 122,172 106,196 144,210" stroke="#FB7185" stroke-width="5" opacity="0.26" />
+    <polyline points="86,158 122,172 106,196 144,210" stroke="#FDA4AF" stroke-width="1.8" opacity="0.88" />
+    <!-- 右侧雷暴电弧 -->
+    <polyline points="354,18 378,56 358,86 382,118" stroke="#FB7185" stroke-width="5.5" opacity="0.28" />
+    <polyline points="354,18 378,56 358,86 382,118" stroke="#FBCFE8" stroke-width="2" opacity="0.9" />
+    <polyline points="292,360 318,326 300,302 332,276" stroke="#C084FC" stroke-width="5" opacity="0.26" />
+    <polyline points="292,360 318,326 300,302 332,276" stroke="#F3E8FF" stroke-width="1.8" opacity="0.86" />
+  </g>
+
+  <!-- 大笑奶蛙紫红狂笑声波环 -->
+  <g transform="translate(414, 174)">
+    <circle r="172" fill="url(#waveGlow)" />
+    <circle r="116" fill="none" stroke="#E879F9" stroke-width="5" opacity="0.68" />
+    <circle r="144" fill="none" stroke="#FB7185" stroke-width="4" opacity="0.48" />
+    <circle r="170" fill="none" stroke="#C084FC" stroke-width="3" opacity="0.32" />
+  </g>
+
+  <!-- 右后方：深渊黑紫「奶虫」矢量剪影（暗紫体节 + 洋红裂纹 + 猩红眼 + 弯曲电弧触角） -->
+  <g filter="url(#softShadow)">
+    <!-- 后端盘绕体节（由远及近叠放） -->
+    <circle cx="586" cy="248" r="34" fill="url(#wormSeg)" />
+    <circle cx="574" cy="196" r="40" fill="url(#wormSeg)" />
+    <circle cx="554" cy="144" r="46" fill="url(#wormSeg)" />
+    <circle cx="524" cy="100" r="50" fill="url(#wormSeg)" />
+    <!-- 奶虫体节洋红裂纹 -->
+    <g fill="none" stroke="#E879F9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.82">
+      <polyline points="564,234 580,248 572,262" />
+      <polyline points="552,182 572,194 562,212 580,220" />
+      <polyline points="530,130 552,142 544,160" />
+      <polyline points="502,86 520,102 512,118" />
+    </g>
+    <g fill="none" stroke="#FB7185" stroke-width="1.6" stroke-linecap="round" opacity="0.88">
+      <polyline points="580,178 594,192 586,204" />
+      <polyline points="562,126 578,138 570,152" />
+      <polyline points="536,80 550,96 540,110" />
+    </g>
+    <!-- 弯曲电弧触角 -->
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M494,64 C478,34 456,28 442,40" stroke="#C084FC" stroke-width="6" opacity="0.34" />
+      <path d="M494,64 C478,34 456,28 442,40" stroke="#3B155F" stroke-width="4.5" />
+      <polyline points="484,48 468,38 456,42 440,36" stroke="#F0ABFC" stroke-width="2" />
+      <path d="M532,56 C546,24 574,18 592,32" stroke="#FB7185" stroke-width="6" opacity="0.32" />
+      <path d="M532,56 C546,24 574,18 592,32" stroke="#3B155F" stroke-width="4.5" />
+      <polyline points="544,40 562,28 576,34 594,28" stroke="#FDA4AF" stroke-width="2" />
+    </g>
+    <!-- 奶虫猩红凶眼 -->
+    <g>
+      <ellipse cx="502" cy="96" rx="11" ry="6.5" transform="rotate(-14 502 96)" fill="#FF1E56" />
+      <ellipse cx="502" cy="96" rx="5" ry="2.8" transform="rotate(-14 502 96)" fill="#FFE4E6" />
+      <ellipse cx="534" cy="90" rx="10" ry="6" transform="rotate(12 534 90)" fill="#FF1E56" />
+      <ellipse cx="534" cy="90" rx="4.5" ry="2.5" transform="rotate(12 534 90)" fill="#FFE4E6" />
+    </g>
+  </g>
+
+  <!-- 紫/金经验球点缀 -->
+  <g>
+    <circle cx="132" cy="252" r="8" fill="#C084FC" />
+    <circle cx="154" cy="272" r="9.5" fill="#FFD447" />
+    <circle cx="116" cy="280" r="7" fill="#FB7185" />
+    <circle cx="188" cy="288" r="10" fill="#A855F7" />
+    <circle cx="226" cy="268" r="8.5" fill="#FFE680" />
+    <circle cx="250" cy="290" r="6.5" fill="#E879F9" />
+  </g>
+
+  <!-- 左侧：极简黑火柴人主角 + 旋转飞剑 + 红粉斩击月牙光 -->
+  <g transform="translate(198, 212)">
+    <!-- 柔光背衬，让黑火柴人在深紫背景上醒目 -->
+    <circle r="72" fill="url(#heroAura)" />
+    <!-- 旋转飞剑轨迹 -->
+    <circle r="66" fill="none" stroke="#C084FC" stroke-width="4" stroke-dasharray="48 24" opacity="0.78" />
+    <!-- 旋转飞剑 3 把 -->
+    <polygon points="74,0 56,-8 60,0 56,8" fill="#F3E8FF" />
+    <polygon points="-38,-62 -52,-46 -42,-48 -36,-38" fill="#38BDF8" />
+    <polygon points="-40,60 -56,48 -44,46 -38,36" fill="#E879F9" />
+    <!-- 红粉三层斩击月牙刀光 -->
+    <g>
+      <path d="M 46,-76 A 92 92 0 0 1 56,74 A 72 72 0 0 0 68,0 A 72 72 0 0 0 46,-76 Z" fill="#F43F5E" opacity="0.82" />
+      <path d="M 52,-68 A 88 88 0 0 1 60,66 A 76 76 0 0 0 74,0 A 76 76 0 0 0 52,-68 Z" fill="#FDA4AF" opacity="0.94" />
+      <path d="M 58,-56 A 84 84 0 0 1 64,56" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.96" />
+    </g>
+    <!-- 地面影子 -->
+    <ellipse cx="0" cy="26" rx="19" ry="7" fill="#090212" opacity="0.52" />
+    <!-- 极简黑火柴人（淡淡紫白描边防暗底吞色，保持原汁原味极简比例） -->
+    <circle cx="0" cy="-24" r="10.2" fill="#E9D5FF" opacity="0.32" />
+    <path d="M0,-14.5 L0,7 M0,-9 L-14,1 M0,-9 L16,-2 M0,7 L-13,24 M0,7 L14,24"
+          stroke="#E9D5FF" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.28" />
+    <circle cx="0" cy="-24" r="9.5" fill="#111115" />
+    <path d="M0,-14.5 L0,7 M0,-9 L-14,1 M0,-9 L16,-2 M0,7 L-13,24 M0,7 L14,24"
+          stroke="#111115" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+    <!-- 手中光刃 -->
+    <line x1="16" y1="-2" x2="35" y2="-18" stroke="#FB7185" stroke-width="5" stroke-linecap="round" />
+    <line x1="17" y1="-3" x2="34" y2="-17" stroke="#FFF1F2" stroke-width="2" stroke-linecap="round" />
+    <!-- 头顶小血条 -->
+    <rect x="-24" y="-46" width="48" height="7" rx="3" fill="#0F172A" opacity="0.88" />
+    <rect x="-22" y="-44" width="38" height="3.5" rx="1.5" fill="#4ADE80" />
+  </g>
+
+  <!-- 右侧前景：同款软粘土大笑奶蛙（无生硬黑边 + 软投影 + 捂肚狂笑） -->
+  <g transform="translate(414, 182)" filter="url(#softShadow)">
+    <ellipse cx="0" cy="98" rx="74" ry="25" fill="#090212" opacity="0.46" />
+    <!-- 鸭蹼双脚 -->
+    <ellipse cx="-33" cy="94" rx="21" ry="8.5" fill="#5A503E" />
+    <ellipse cx="33" cy="94" rx="21" ry="8.5" fill="#5A503E" />
+    <!-- 胖胖的奶黄粘土身躯 -->
+    <path d="M0,-88 C35,-88 46,-52 56,-27 C90,-4 94,56 64,77 C33,94 -33,94 -64,77 C-94,56 -90,-4 -56,-27 C-46,-52 -35,-88 0,-88 Z"
+          fill="url(#clayBody)" />
+    <!-- 奶油大肚皮 -->
+    <ellipse cx="0" cy="19" rx="50" ry="44" fill="url(#clayBelly)" />
+    <!-- 捂肚双臂与深灰手掌 -->
+    <path d="M-62,-12 C-82,10 -75,40 -34,40 C-23,40 -19,27 -29,19 C-42,15 -50,6 -50,-8 Z" fill="url(#clayBody)" />
+    <path d="M62,-12 C82,10 75,40 34,40 C23,40 19,27 29,19 C42,15 50,6 50,-8 Z" fill="url(#clayBody)" />
+    <ellipse cx="-27" cy="29" rx="14.5" ry="9.5" transform="rotate(10 -27 29)" fill="#5F5542" />
+    <ellipse cx="27" cy="29" rx="14.5" ry="9.5" transform="rotate(-10 27 29)" fill="#5F5542" />
+    <!-- 仰天弯弯狂笑眼 -->
+    <path d="M-33,-65 Q-19,-77 -8,-66" fill="none" stroke="#4D2C08" stroke-width="5" stroke-linecap="round" />
+    <path d="M8,-66 Q19,-77 33,-65" fill="none" stroke="#4D2C08" stroke-width="5" stroke-linecap="round" />
+    <!-- 魔性大嘴 + 白牙 + 舌头 -->
+    <path d="M-29,-54 Q0,-69 29,-54 C31,-25 17,-14 0,-14 C-17,-14 -31,-25 -29,-54 Z" fill="url(#mouthGrad)" />
+    <path d="M-23,-53 Q0,-64 23,-53 L19,-43 Q0,-49 -19,-43 Z" fill="#FFFDF5" />
+    <ellipse cx="0" cy="-23" rx="15" ry="7" fill="#E11D48" />
+  </g>
+
+  <!-- 左上统一圆角半透明标题牌（安全区 translate(28, 24)，防悬停裁切） -->
+  <g transform="translate(28, 24)">
+    <rect width="286" height="60" rx="16" fill="#170826" fill-opacity="0.86" stroke="#C084FC" stroke-opacity="0.72" stroke-width="2" />
+    <text x="18" y="34" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="900" fill="#FFE680">奶蛙的试炼：噩梦难度</text>
+    <text x="18" y="51" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5" font-weight="700" fill="#F0ABFC">深渊高难试炼 · 黑紫奶虫二阶段</text>
+  </g>
+</svg>
