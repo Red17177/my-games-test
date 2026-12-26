@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>奶蛙法环防线（测试版） - Red17的游戏</title>
+  <link rel="stylesheet" href="style.css?v=0.1.0" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 主游戏画布容器 -->
+    <main id="game-stage" class="game-stage" aria-label="奶蛙法环防线画布">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <!-- 顶部 HUD（战斗态显示） -->
+      <header id="hud-top" class="hud-top hidden">
+        <div class="hud-left-group">
+          <div class="hud-pill hp-pill" title="主角火柴人生命">
+            <span class="pill-icon">🏃</span>
+            <div class="bar-wrap">
+              <div class="bar-label">
+                <span>主角</span>
+                <strong id="hud-hero-hp-text">100 / 100</strong>
+              </div>
+              <div class="bar-track"><div id="hud-hero-hp-fill" class="bar-fill hero-fill" style="width:100%"></div></div>
+            </div>
+          </div>
+
+          <div class="hud-pill frog-pill" title="始祖奶蛙生命">
+            <span class="pill-icon">🐸</span>
+            <div class="bar-wrap">
+              <div class="bar-label">
+                <span>始祖奶蛙</span>
+                <strong id="hud-frog-hp-text">500 / 500</strong>
+              </div>
+              <div class="bar-track"><div id="hud-frog-hp-fill" class="bar-fill frog-fill" style="width:100%"></div></div>
+            </div>
+          </div>
+
+          <div class="hud-pill stat-pill" title="已救援小奶蛙与子弹等级">
+            <span class="pill-icon">✨</span>
+            <span class="stat-text">小奶蛙 <strong id="hud-frogs-saved">0</strong> · <em id="hud-bullet-lv">Lv.1</em></span>
+          </div>
+        </div>
+
+        <div class="hud-center-group">
+          <div class="wave-badge">
+            <span class="wave-tag" id="hud-wave-text">第 1 波</span>
+            <span class="wave-timer" id="hud-wave-timer">28s</span>
+          </div>
+          <div class="score-badge">
+            <span>分数</span>
+            <strong id="hud-score">0</strong>
+          </div>
+        </div>
+
+        <div class="hud-right-group">
+          <div class="hud-pill res-pill spirit-pill" title="灵力（用于激活法环圣物）">
+            <span class="pill-icon">💧</span>
+            <strong id="hud-spirit">0</strong>
+          </div>
+          <div class="hud-pill res-pill gold-pill" title="金币（用于主角倒地复活）">
+            <span class="pill-icon">🪙</span>
+            <strong id="hud-gold">0</strong>
+          </div>
+          <button id="btn-mute" class="icon-btn" type="button" aria-label="静音切换" title="静音切换 (M)">🔊</button>
+          <button id="btn-pause" class="icon-btn" type="button" aria-label="暂停" title="暂停 (P/Esc)">⏸</button>
+        </div>
+      </header>
+
+      <!-- 底部携带槽与操作提示栏 -->
+      <div id="hud-bottom" class="hud-bottom hidden">
+        <div id="carry-badge" class="carry-badge empty">
+          <span class="carry-dot"></span>
+          <span id="carry-text">空手 · 靠近小奶蛙或法环圣物按 E 拾取/激活</span>
+        </div>
+        <div class="key-hints desktop-only">
+          <span>WASD 移动</span>
+          <span>E 拾取/放置</span>
+          <span>C/右键/滚轮 旋转法环</span>
+          <span>Q 拆除</span>
+          <span>R 长按重开</span>
+        </div>
+      </div>
+
+      <!-- 移动端右下角动作按钮区 -->
+      <div id="mobile-controls" class="mobile-controls hidden" aria-label="移动端操作按钮">
+        <button id="mbtn-rotate" class="m-btn m-btn-sub" type="button">旋转<small>角度</small></button>
+        <button id="mbtn-dismantle" class="m-btn m-btn-warn" type="button">拆除<small>长按</small></button>
+        <button id="mbtn-action" class="m-btn m-btn-primary" type="button">交互<small>拾取/放置</small></button>
+      </div>
+
+      <!-- 顶部横幅提示（波次、Boss、升级） -->
+      <div id="banner-toast" class="banner-toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- 标题覆盖层 -->
+      <section id="overlay-title" class="overlay-card-wrap">
+        <div class="porcelain-card title-card">
+          <div class="test-ribbon">测试版 · 成绩不入正式榜</div>
+          <h1 class="game-title">奶蛙法环防线</h1>
+          <p class="game-subtitle">三路折射 · 无尽救援 · 纯能量法环构筑</p>
+          <div class="title-rules">
+            <div class="rule-item"><strong>1. 救援小奶蛙</strong><span>扛回始祖奶蛙身旁，永久升级弹幕并持续产金币</span></div>
+            <div class="rule-item"><strong>2. 激活并布置法环</strong><span>拾取圣物，用折射/120°双分/三分与冰火雷附魔织出火力网</span></div>
+            <div class="rule-item"><strong>3. 拉扯守防线</strong><span>火柴人可吸引石蛙仇恨，守住始祖奶蛙冲击无尽高分</span></div>
+          </div>
+          <div class="title-best-row">
+            <span>本地最佳：<strong id="title-best-score">0</strong></span>
+            <span>最高波次：<strong id="title-best-wave">0</strong></span>
+          </div>
+          <div class="btn-row">
+            <button id="btn-start" class="btn btn-primary" type="button">开始防守</button>
+            <button id="btn-leaderboard" class="btn btn-secondary" type="button">排行榜</button>
+            <a class="btn btn-ghost" href="../../index.html">返回大厅</a>
+          </div>
+          <div class="title-footer-links">
+            <a href="?preview=models" class="tiny-link">打开模型检视器 (?preview=models)</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 暂停弹窗 -->
+      <section id="overlay-pause" class="overlay-card-wrap hidden">
+        <div class="porcelain-card modal-card">
+          <h2>已暂停</h2>
+          <p class="modal-desc">所有读条与持续音效已安全挂起，随时继续战斗。</p>
+          <div class="btn-col">
+            <button id="btn-resume" class="btn btn-primary" type="button">继续防守</button>
+            <button id="btn-pause-restart" class="btn btn-secondary" type="button">重新开始</button>
+            <button id="btn-pause-title" class="btn btn-ghost" type="button">返回标题</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 主角倒地复活弹窗（仅火柴人 HP=0 触发） -->
+      <section id="overlay-revive" class="overlay-card-wrap hidden">
+        <div class="porcelain-card modal-card revive-card">
+          <h2>主角倒地！</h2>
+          <p class="modal-desc">始祖奶蛙仍在独自坚守，消耗金币立即原地复活并获得 2.5 秒无敌。</p>
+          <div class="revive-cost-box">
+            <span>当前金币：<strong id="revive-gold-now">0</strong></span>
+            <span>本次复活需：<strong id="revive-gold-cost">50</strong> 🪙</span>
+          </div>
+          <div class="btn-col">
+            <button id="btn-revive-confirm" class="btn btn-primary" type="button">立即复活</button>
+            <button id="btn-revive-giveup" class="btn btn-ghost" type="button">放弃并结算</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 结算弹窗 -->
+      <section id="overlay-gameover" class="overlay-card-wrap hidden">
+        <div class="porcelain-card modal-card gameover-card">
+          <div class="test-ribbon">测试版结算</div>
+          <h2 id="gameover-heading">防线失守</h2>
+          <div class="summary-grid">
+            <div class="sum-cell"><span>最终得分</span><strong id="go-score">0</strong></div>
+            <div class="sum-cell"><span>到达波次</span><strong id="go-wave">1</strong></div>
+            <div class="sum-cell"><span>救援小奶蛙</span><strong id="go-frogs">0</strong></div>
+            <div class="sum-cell"><span>击杀石蛙</span><strong id="go-kills">0</strong></div>
+            <div class="sum-cell"><span>本地最佳</span><strong id="go-best">0</strong></div>
+            <div class="sum-cell"><span>弹幕等级</span><strong id="go-bullet-lv">Lv.1</strong></div>
+          </div>
+          <div class="btn-row">
+            <button id="btn-retry" class="btn btn-primary" type="button">再来一局</button>
+            <button id="btn-go-leaderboard" class="btn btn-secondary" type="button">排行榜</button>
+            <a class="btn btn-ghost" href="../../index.html">返回大厅</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 内置模型检视模式容器 (?preview=models) -->
+    <section id="model-preview-root" class="model-preview-root hidden" aria-label="模型检视模式">
+      <div class="preview-toolbar">
+        <div class="preview-title-box">
+          <h1>奶蛙法环防线 · 模型检视台</h1>
+          <span id="preview-count-badge" class="preview-badge">0 / 15 已注册</span>
+        </div>
+        <div class="preview-controls">
+          <button id="preview-zoom-1" class="btn btn-small btn-primary" type="button">100%</button>
+          <button id="preview-zoom-2" class="btn btn-small btn-secondary" type="button">200%</button>
+          <button id="preview-anim-toggle" class="btn btn-small btn-secondary" type="button">暂停动画</button>
+          <a href="index.html" class="btn btn-small btn-ghost">返回游戏</a>
+        </div>
+      </div>
+      <div id="preview-grid" class="preview-grid"></div>
+    </section>
+  </div>
+
+  <!-- 严格按依赖顺序加载（零构建纯原生） -->
+  <script src="../../player-store.js"></script>
+  <script src="js/config.js?v=0.1.0"></script>
+  <script src="js/audio.js?v=0.1.0"></script>
+  <script src="js/model-registry.js?v=0.1.0"></script>
+
+  <!-- 15 个独立精修模型（M01 ~ M15） -->
+  <script src="js/models/model-primordial-frog.js?v=0.1.0"></script>
+  <script src="js/models/model-baby-frog.js?v=0.1.0"></script>
+  <script src="js/models/model-stickman.js?v=0.1.0"></script>
+  <script src="js/models/model-enemy-stone.js?v=0.1.0"></script>
+  <script src="js/models/model-enemy-granite.js?v=0.1.0"></script>
+  <script src="js/models/model-enemy-rebar.js?v=0.1.0"></script>
+  <script src="js/models/model-enemy-lava.js?v=0.1.0"></script>
+  <script src="js/models/model-ring-mirror.js?v=0.1.0"></script>
+  <script src="js/models/model-ring-double.js?v=0.1.0"></script>
+  <script src="js/models/model-ring-triple.js?v=0.1.0"></script>
+  <script src="js/models/model-ring-frost.js?v=0.1.0"></script>
+  <script src="js/models/model-ring-flame.js?v=0.1.0"></script>
+  <script src="js/models/model-ring-lightning.js?v=0.1.0"></script>
+  <script src="js/models/model-vfx-debris.js?v=0.1.0"></script>
+  <script src="js/models/model-boss-hook.js?v=0.1.0"></script>
+
+  <!-- 核心玩法与渲染模块 -->
+  <script src="js/world.js?v=0.1.0"></script>
+  <script src="js/rings.js?v=0.1.0"></script>
+  <script src="js/enemies.js?v=0.1.0"></script>
+  <script src="js/renderer.js?v=0.1.0"></script>
+  <script src="js/game.js?v=0.1.0"></script>
+</body>
+</html>

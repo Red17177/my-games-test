@@ -28,6 +28,15 @@
       path: './games/naiwa-defense-test/index.html',
       coverImage: './games/naiwa-defense-test/cover.svg?v=20261223b3',
       coverEmoji: '🛡️'
+    },
+    {
+      id: 'naiwa-ring-defense-test',
+      title: '【测试版】奶蛙法环防线（Naiwa Ring Defense）',
+      description: '三路无尽法环策略塔防测试版！操控火柴人抢救小奶蛙升级始祖炮火，拾取并排布镜环、双分/三分环与冰火雷六大法环，迎战石怪军团与每 5 波巨型 Boss。（本地存档已隔离，测试成绩不入正式榜）',
+      tags: ['测试版', '策略塔防', '法环构筑', '触屏适配'],
+      path: './games/naiwa-ring-defense-test/index.html',
+      coverImage: './games/naiwa-ring-defense-test/cover.svg?v=1',
+      coverEmoji: '🐸'
     }
   ];
 })();
