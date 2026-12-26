@@ -2,10 +2,11 @@
    保卫奶蛙 (Naiwa Defense) — 塔防音效与奶蛙大笑音频复用引擎
    导出：window.NaiwaDefenseAudio
    特性：
-   - 复用站内现有奶蛙笑声音频：../laughing-naiwa/assets/finale-laugh.mp3
+   - 复用测试版自包含奶蛙笑声音频：./assets/finale-laugh.mp3
      （支持 WebAudio Buffer 解码 + HTMLAudioElement 兜底 + 离线合成笑声兜底）
    - 内置 AnalyserNode 实时包络（getLaughEnvelope）驱动胜利捧腹大笑嘴巴跳动
-   - 全套 WebAudio 清脆软陶塔防合成音效，并带节流防爆音
+   - 全套 WebAudio 清脆软陶塔防合成音效：12 塔独立音色 + 12 Boss 技能专属音效
+     + ±6% 音高微随机 + 动态节流 + 软压缩防爆音
    ===================================================================== */
 (function (global) {
   'use strict';
@@ -30,14 +31,33 @@
   var muted = false;
   var unlocked = false;
   var lastPlayAt = {};
+  var burstCount = {};
+  var compressor = null;
 
   function nowMs() {
     return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
   }
 
-  function throttle(key, minGapMs) {
+  function pitchJitter(range) {
+    var r = range != null ? range : 0.06;
+    return 1 + (Math.random() * 2 - 1) * r;
+  }
+
+  function throttle(key, minGapMs, dynamicBurst) {
     var t = nowMs();
-    if (lastPlayAt[key] && (t - lastPlayAt[key]) < minGapMs) return false;
+    var last = lastPlayAt[key] || 0;
+    var gap = minGapMs;
+    if (dynamicBurst) {
+      var bc = burstCount[key] || 0;
+      if (t - last < minGapMs * 3.5) {
+        bc = Math.min(8, bc + 1);
+      } else {
+        bc = Math.max(0, bc - 1);
+      }
+      burstCount[key] = bc;
+      gap = minGapMs * (1 + bc * 0.14);
+    }
+    if (last && (t - last) < gap) return false;
     lastPlayAt[key] = t;
     return true;
   }
@@ -58,7 +78,18 @@
       analyser.fftSize = 256;
       timeDomainBuf = new Uint8Array(analyser.fftSize);
 
-      sfxGain.connect(analyser);
+      if (typeof ctx.createDynamicsCompressor === 'function') {
+        compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.value = -14;
+        compressor.knee.value = 18;
+        compressor.ratio.value = 6;
+        compressor.attack.value = 0.004;
+        compressor.release.value = 0.14;
+        sfxGain.connect(compressor);
+        compressor.connect(analyser);
+      } else {
+        sfxGain.connect(analyser);
+      }
       analyser.connect(masterGain);
       masterGain.connect(ctx.destination);
       masterGain.gain.value = muted ? 0 : 1;
@@ -304,69 +335,184 @@
 
   function playShoot(sfxType) {
     if (muted) return;
-    var key = 'shoot_' + (sfxType || 'wool');
-    if (!throttle(key, 55)) return;
+    unlock();
+    var id = sfxType || 'aries';
+    var key = 'shoot_' + id;
+    if (!throttle(key, 58, true)) return;
+    var j = pitchJitter(0.06);
 
-    switch (sfxType) {
-      case 'arrow':
-      case 'sagittarius':
-        playTone({ type: 'triangle', freq: 720, freqEnd: 290, expFreq: true, duration: 0.09, gain: 0.15 });
-        playNoise({ filterType: 'highpass', freq: 2400, freqEnd: 900, duration: 0.075, gain: 0.1 });
+    switch (id) {
+      case 'aries':
+      case 'wool':
+        // 白羊座：软萌弹性毛球弹出 + 轻柔绒毛气声
+        playTone({ type: 'sine', freq: 660 * j, freqEnd: 410 * j, expFreq: true, duration: 0.068, gain: 0.125 });
+        playNoise({ filterType: 'bandpass', freq: 1850 * j, freqEnd: 1050 * j, q: 1.4, duration: 0.045, gain: 0.05 });
         break;
-      case 'water':
-      case 'aquarius':
-      case 'capricorn':
-      case 'pisces':
-        playTone({ type: 'sine', freq: 420, freqEnd: 780, expFreq: true, duration: 0.1, gain: 0.15 });
-        playNoise({ filterType: 'bandpass', freq: 1400, freqEnd: 620, q: 2.2, duration: 0.11, gain: 0.09 });
-        break;
-      case 'laser':
-      case 'libra':
-      case 'virgo':
-        playTone({ type: 'sine', freq: 880, freqEnd: 1220, duration: 0.1, gain: 0.11 });
-        playTone({ type: 'triangle', freq: 1320, freqEnd: 990, duration: 0.09, gain: 0.07 });
-        break;
-      case 'poison':
-      case 'scorpio':
-        playTone({ type: 'sawtooth', freq: 290, freqEnd: 480, duration: 0.085, gain: 0.09 });
-        playTone({ type: 'sine', freq: 520, freqEnd: 240, expFreq: true, duration: 0.09, delay: 0.03, gain: 0.1 });
-        break;
-      case 'heavy':
+
       case 'taurus':
-      case 'leo':
-        playTone({ type: 'triangle', freq: 210, freqEnd: 78, expFreq: true, duration: 0.15, gain: 0.22 });
-        playNoise({ filterType: 'lowpass', freq: 700, freqEnd: 220, duration: 0.12, gain: 0.12 });
+      case 'heavy':
+        // 金牛座：沉稳厚重四叶草重锤闷响 + 泥土震动
+        playTone({ type: 'triangle', freq: 196 * j, freqEnd: 70 * j, expFreq: true, duration: 0.15, gain: 0.21 });
+        playNoise({ filterType: 'lowpass', freq: 680 * j, freqEnd: 210 * j, duration: 0.12, gain: 0.11 });
         break;
-      default: // wool / aries / gemini / cancer
-        playTone({ type: 'sine', freq: 620, freqEnd: 410, expFreq: true, duration: 0.065, gain: 0.12 });
+
+      case 'gemini':
+        // 双子座：灵动错拍双星铃音
+        playTone({ type: 'triangle', freq: 880 * j, freqEnd: 1046 * j, duration: 0.07, gain: 0.1 });
+        playTone({ type: 'sine', freq: 1175 * j, freqEnd: 1480 * j, duration: 0.08, delay: 0.032, gain: 0.095 });
+        break;
+
+      case 'cancer':
+        // 巨蟹座：圆润清脆珍珠回旋木琴弹出 + 旋风气声
+        playTone({ type: 'sine', freq: 520 * j, freqEnd: 790 * j, expFreq: true, duration: 0.065, gain: 0.11 });
+        playTone({ type: 'triangle', freq: 720 * j, freqEnd: 460 * j, expFreq: true, duration: 0.075, delay: 0.03, gain: 0.085 });
+        playNoise({ filterType: 'bandpass', freq: 1550 * j, freqEnd: 920 * j, q: 2.0, duration: 0.07, gain: 0.06 });
+        break;
+
+      case 'leo':
+        // 狮子座：黄金狮吼低频共振冲击波
+        playTone({ type: 'sawtooth', freq: 245 * j, freqEnd: 108 * j, expFreq: true, duration: 0.16, gain: 0.11 });
+        playTone({ type: 'triangle', freq: 132 * j, freqEnd: 58 * j, expFreq: true, duration: 0.18, gain: 0.19 });
+        playNoise({ filterType: 'lowpass', freq: 920 * j, freqEnd: 240 * j, duration: 0.14, gain: 0.1 });
+        break;
+
+      case 'virgo':
+        // 处女座：空灵金色麦穗竖琴泛音
+        playTone({ type: 'sine', freq: 1046.5 * j, freqEnd: 1318.5 * j, duration: 0.11, gain: 0.1 });
+        playTone({ type: 'sine', freq: 1568 * j, freqEnd: 1480 * j, duration: 0.12, delay: 0.02, gain: 0.065 });
+        break;
+
+      case 'libra':
+      case 'laser':
+        // 天秤座：清澈高频锁定能量光束脉冲
+        playTone({ type: 'sine', freq: 920 * j, freqEnd: 1260 * j, duration: 0.1, gain: 0.105 });
+        playTone({ type: 'triangle', freq: 1380 * j, freqEnd: 1040 * j, duration: 0.085, gain: 0.065 });
+        break;
+
+      case 'scorpio':
+      case 'poison':
+        // 天蝎座：幽暗尖锐蝎毒嘶鸣滴落
+        playTone({ type: 'sawtooth', freq: 278 * j, freqEnd: 510 * j, duration: 0.085, gain: 0.085 });
+        playTone({ type: 'sine', freq: 560 * j, freqEnd: 215 * j, expFreq: true, duration: 0.095, delay: 0.028, gain: 0.1 });
+        playNoise({ filterType: 'highpass', freq: 3100 * j, freqEnd: 1600 * j, duration: 0.06, gain: 0.045 });
+        break;
+
+      case 'sagittarius':
+      case 'arrow':
+        // 射手座：紧绷弓弦弹出 + 穿云箭羽破风声
+        playTone({ type: 'triangle', freq: 760 * j, freqEnd: 265 * j, expFreq: true, duration: 0.09, gain: 0.145 });
+        playNoise({ filterType: 'highpass', freq: 2600 * j, freqEnd: 920 * j, duration: 0.08, gain: 0.1 });
+        break;
+
+      case 'capricorn':
+        // 摩羯座：厚实潮汐浪涌拍击声
+        playTone({ type: 'sine', freq: 340 * j, freqEnd: 620 * j, expFreq: true, duration: 0.11, gain: 0.14 });
+        playNoise({ filterType: 'bandpass', freq: 1150 * j, freqEnd: 460 * j, q: 1.8, duration: 0.125, gain: 0.1 });
+        break;
+
+      case 'aquarius':
+      case 'water':
+        // 水瓶座：清脆冰晶水瓶倾泻霜雾
+        playTone({ type: 'sine', freq: 1240 * j, freqEnd: 760 * j, expFreq: true, duration: 0.095, gain: 0.1 });
+        playTone({ type: 'sine', freq: 440 * j, freqEnd: 820 * j, expFreq: true, duration: 0.1, gain: 0.11 });
+        playNoise({ filterType: 'bandpass', freq: 2400 * j, freqEnd: 1200 * j, q: 2.8, duration: 0.095, gain: 0.065 });
+        break;
+
+      case 'pisces':
+        // 双鱼座：活泼灵动双锦鲤冒泡连音
+        playTone({ type: 'sine', freq: 540 * j, freqEnd: 880 * j, expFreq: true, duration: 0.068, gain: 0.11 });
+        playTone({ type: 'sine', freq: 740 * j, freqEnd: 1080 * j, expFreq: true, duration: 0.072, delay: 0.038, gain: 0.095 });
+        break;
+
+      default:
+        playTone({ type: 'sine', freq: 620 * j, freqEnd: 410 * j, expFreq: true, duration: 0.065, gain: 0.12 });
         break;
     }
   }
 
   function playObstacleHit() {
-    if (!throttle('obs_hit', 85)) return;
-    playTone({ type: 'triangle', freq: 340, freqEnd: 210, expFreq: true, duration: 0.055, gain: 0.1 });
+    if (muted) return;
+    unlock();
+    if (!throttle('obs_hit', 85, true)) return;
+    var j = pitchJitter(0.06);
+    playTone({ type: 'triangle', freq: 340 * j, freqEnd: 205 * j, expFreq: true, duration: 0.055, gain: 0.1 });
   }
 
   function playObstacleBreak() {
+    if (muted) return;
     unlock();
-    playNoise({ filterType: 'bandpass', freq: 950, freqEnd: 320, q: 1.0, duration: 0.14, gain: 0.18 });
-    playTone({ type: 'triangle', freq: 520, freqEnd: 260, duration: 0.1, gain: 0.16 });
-    playTone({ type: 'sine', freq: 988, freqEnd: 1318, duration: 0.11, delay: 0.05, gain: 0.18 });
-    playTone({ type: 'sine', freq: 1318, freqEnd: 1760, duration: 0.14, delay: 0.11, gain: 0.16 });
+    var j = pitchJitter(0.05);
+    playNoise({ filterType: 'bandpass', freq: 950 * j, freqEnd: 320 * j, q: 1.0, duration: 0.14, gain: 0.18 });
+    playTone({ type: 'triangle', freq: 520 * j, freqEnd: 260 * j, duration: 0.1, gain: 0.16 });
+    playTone({ type: 'sine', freq: 988 * j, freqEnd: 1318 * j, duration: 0.11, delay: 0.05, gain: 0.18 });
+    playTone({ type: 'sine', freq: 1318 * j, freqEnd: 1760 * j, duration: 0.14, delay: 0.11, gain: 0.16 });
   }
 
   function playCoin() {
-    if (!throttle('coin', 65)) return;
-    playTone({ type: 'sine', freq: 1174, freqEnd: 1568, duration: 0.08, gain: 0.14 });
+    if (muted) return;
+    unlock();
+    if (!throttle('coin', 68, true)) return;
+    var j = pitchJitter(0.06);
+    playTone({ type: 'sine', freq: 1174 * j, freqEnd: 1568 * j, duration: 0.08, gain: 0.135 });
   }
 
   function playEnemyDeath() {
-    if (!throttle('edie', 55)) return;
-    playTone({ type: 'sine', freq: 440, freqEnd: 680, duration: 0.075, gain: 0.11 });
+    if (muted) return;
+    unlock();
+    if (!throttle('edie', 58, true)) return;
+    var j = pitchJitter(0.06);
+    playTone({ type: 'sine', freq: 440 * j, freqEnd: 690 * j, duration: 0.075, gain: 0.11 });
+  }
+
+  function playCrit() {
+    if (muted) return;
+    unlock();
+    if (!throttle('crit', 95, true)) return;
+    var j = pitchJitter(0.05);
+    playTone({ type: 'triangle', freq: 1174 * j, freqEnd: 1760 * j, duration: 0.075, gain: 0.125 });
+    playTone({ type: 'sine', freq: 1568 * j, freqEnd: 2093 * j, duration: 0.09, delay: 0.02, gain: 0.09 });
+  }
+
+  function playShieldBreak() {
+    if (muted) return;
+    unlock();
+    if (!throttle('shield_break', 160, false)) return;
+    var j = pitchJitter(0.04);
+    playNoise({ filterType: 'highpass', freq: 2800 * j, freqEnd: 1100 * j, duration: 0.16, gain: 0.16 });
+    playTone({ type: 'sine', freq: 1960 * j, freqEnd: 1320 * j, duration: 0.09, gain: 0.14 });
+    playTone({ type: 'sine', freq: 1480 * j, freqEnd: 920 * j, duration: 0.11, delay: 0.04, gain: 0.13 });
+    playTone({ type: 'triangle', freq: 1046 * j, freqEnd: 520 * j, duration: 0.15, delay: 0.07, gain: 0.12 });
+  }
+
+  function playStun() {
+    if (muted) return;
+    unlock();
+    if (!throttle('stun', 140, true)) return;
+    var j = pitchJitter(0.06);
+    playTone({ type: 'sine', freq: 330 * j, freqEnd: 155 * j, expFreq: true, duration: 0.12, gain: 0.13 });
+    playTone({ type: 'triangle', freq: 490 * j, freqEnd: 245 * j, expFreq: true, duration: 0.1, delay: 0.02, gain: 0.09 });
+  }
+
+  function playKnockback() {
+    if (muted) return;
+    unlock();
+    if (!throttle('kb', 140, true)) return;
+    var j = pitchJitter(0.06);
+    playTone({ type: 'sine', freq: 285 * j, freqEnd: 575 * j, expFreq: true, duration: 0.1, gain: 0.11 });
+    playNoise({ filterType: 'bandpass', freq: 1200 * j, freqEnd: 520 * j, q: 1.5, duration: 0.09, gain: 0.075 });
+  }
+
+  function playWaveStart() {
+    if (muted) return;
+    unlock();
+    if (!throttle('wave_start', 350, false)) return;
+    playTone({ type: 'triangle', freq: 392, freqEnd: 396, duration: 0.12, gain: 0.13 });
+    playTone({ type: 'triangle', freq: 523.25, freqEnd: 528, duration: 0.24, delay: 0.11, gain: 0.15 });
+    playTone({ type: 'sine', freq: 784, duration: 0.24, delay: 0.11, gain: 0.09 });
   }
 
   function playBossAlert() {
+    if (muted) return;
     unlock();
     // 黄金圣殿号角：两段上行五度铜管质感
     var horn = [
@@ -381,10 +527,107 @@
     }
   }
 
-  function playBossSkill() {
-    if (!throttle('boss_skill', 260)) return;
-    playTone({ type: 'sawtooth', freq: 330, freqEnd: 660, duration: 0.18, gain: 0.1 });
-    playTone({ type: 'sine', freq: 660, freqEnd: 990, duration: 0.2, delay: 0.06, gain: 0.12 });
+  function playBossSkill(skillId) {
+    if (muted) return;
+    unlock();
+    var id = skillId || 'default';
+    var minGap = (id === 'titan_armor' || id === 'weapon_parry') ? 190 : 220;
+    if (!throttle('boss_skill_' + id, minGap, true)) return;
+    var j = pitchJitter(0.05);
+
+    switch (id) {
+      case 'crystal_wall':
+        // 白羊·穆：水晶墙棱镜泛音凝结
+        playTone({ type: 'sine', freq: 1320 * j, freqEnd: 1340 * j, duration: 0.18, gain: 0.13 });
+        playTone({ type: 'sine', freq: 1760 * j, freqEnd: 1790 * j, duration: 0.2, delay: 0.05, gain: 0.12 });
+        playTone({ type: 'sine', freq: 2093 * j, duration: 0.26, delay: 0.1, gain: 0.11 });
+        playNoise({ filterType: 'highpass', freq: 3400 * j, freqEnd: 2200 * j, duration: 0.18, gain: 0.07 });
+        break;
+
+      case 'titan_armor':
+        // 金牛·阿鲁迪巴：重甲格挡沉闷铁砧声
+        playTone({ type: 'triangle', freq: 185 * j, freqEnd: 92 * j, expFreq: true, duration: 0.12, gain: 0.16 });
+        playTone({ type: 'square', freq: 640 * j, freqEnd: 510 * j, duration: 0.055, gain: 0.045 });
+        break;
+
+      case 'twin_illusion':
+        // 双子·撒加：异次元失谐漩涡
+        playTone({ type: 'sine', freq: 220 * j, freqEnd: 460 * j, duration: 0.28, gain: 0.14 });
+        playTone({ type: 'sawtooth', freq: 234 * j, freqEnd: 175 * j, duration: 0.28, gain: 0.065 });
+        playNoise({ filterType: 'bandpass', freq: 520 * j, freqEnd: 1900 * j, q: 3.0, duration: 0.26, gain: 0.09 });
+        break;
+
+      case 'underworld_haste':
+        // 巨蟹·迪斯马斯克：幽蓝冥火呼啸疾行
+        playNoise({ filterType: 'bandpass', freq: 420 * j, freqEnd: 1580 * j, q: 1.6, duration: 0.26, gain: 0.13 });
+        playTone({ type: 'sine', freq: 540 * j, freqEnd: 270 * j, expFreq: true, duration: 0.25, gain: 0.11 });
+        break;
+
+      case 'lightning_dash':
+        // 狮子·艾欧里亚：雷霆光速闪击
+        playNoise({ filterType: 'highpass', freq: 2200 * j, freqEnd: 520 * j, duration: 0.14, gain: 0.16 });
+        playTone({ type: 'sawtooth', freq: 1120 * j, freqEnd: 180 * j, expFreq: true, duration: 0.14, gain: 0.11 });
+        playTone({ type: 'triangle', freq: 145 * j, freqEnd: 55 * j, expFreq: true, duration: 0.2, delay: 0.03, gain: 0.18 });
+        break;
+
+      case 'lotus_zen':
+        // 处女·沙加：莲台禅磬空灵长鸣
+        playTone({ type: 'sine', freq: 528 * j, duration: 0.48, gain: 0.14 });
+        playTone({ type: 'sine', freq: 1056 * j, duration: 0.42, delay: 0.015, gain: 0.085 });
+        playTone({ type: 'sine', freq: 1584 * j, duration: 0.34, delay: 0.03, gain: 0.05 });
+        break;
+
+      case 'weapon_parry':
+        // 天秤·童虎：黄金盾金属叮当格挡
+        playTone({ type: 'triangle', freq: 880 * j, freqEnd: 855 * j, duration: 0.15, gain: 0.12 });
+        playTone({ type: 'sine', freq: 1396 * j, freqEnd: 1360 * j, duration: 0.18, delay: 0.01, gain: 0.095 });
+        playTone({ type: 'sine', freq: 2120 * j, duration: 0.11, gain: 0.05 });
+        break;
+
+      case 'scarlet_frenzy':
+        // 天蝎·米罗：猩红毒针锐鸣狂暴
+        playTone({ type: 'sawtooth', freq: 620 * j, freqEnd: 1260 * j, duration: 0.18, gain: 0.11 });
+        playTone({ type: 'sawtooth', freq: 1220 * j, freqEnd: 840 * j, duration: 0.2, delay: 0.14, gain: 0.09 });
+        playTone({ type: 'triangle', freq: 180 * j, freqEnd: 110 * j, duration: 0.28, gain: 0.16 });
+        break;
+
+      case 'golden_wings':
+      case 'wing_gust':
+        // 射手·艾俄洛斯：黄金双翼展翼疾风
+        playNoise({ filterType: 'bandpass', freq: 340 * j, freqEnd: 1850 * j, q: 1.3, duration: 0.28, gain: 0.14 });
+        playTone({ type: 'triangle', freq: 440 * j, freqEnd: 660 * j, duration: 0.22, delay: 0.04, gain: 0.12 });
+        break;
+
+      case 'excalibur_charge':
+      case 'excalibur_rush':
+        // 摩羯·修拉：圣剑破空锐利剑啸
+        playNoise({ filterType: 'highpass', freq: 3600 * j, freqEnd: 720 * j, duration: 0.2, gain: 0.15 });
+        playTone({ type: 'sawtooth', freq: 1480 * j, freqEnd: 580 * j, expFreq: true, duration: 0.19, gain: 0.09 });
+        playTone({ type: 'triangle', freq: 210 * j, freqEnd: 72 * j, expFreq: true, duration: 0.18, gain: 0.15 });
+        break;
+
+      case 'aurora_frost':
+        // 水瓶·卡妙：曙光女神极寒冰裂
+        playNoise({ filterType: 'highpass', freq: 3200 * j, freqEnd: 1400 * j, duration: 0.16, gain: 0.13 });
+        playTone({ type: 'sine', freq: 1976 * j, duration: 0.14, gain: 0.11 });
+        playTone({ type: 'sine', freq: 1568 * j, duration: 0.16, delay: 0.06, gain: 0.1 });
+        playTone({ type: 'sine', freq: 1175 * j, duration: 0.22, delay: 0.12, gain: 0.1 });
+        break;
+
+      case 'rose_mist':
+        // 双鱼·阿布罗狄：玫瑰毒雾空灵风铃
+        playTone({ type: 'sine', freq: 1046.5 * j, duration: 0.16, gain: 0.095 });
+        playTone({ type: 'sine', freq: 1318.5 * j, duration: 0.17, delay: 0.055, gain: 0.09 });
+        playTone({ type: 'sine', freq: 1568 * j, duration: 0.18, delay: 0.11, gain: 0.085 });
+        playTone({ type: 'sine', freq: 1976 * j, duration: 0.22, delay: 0.16, gain: 0.08 });
+        playNoise({ filterType: 'bandpass', freq: 2200 * j, freqEnd: 950 * j, q: 2.0, duration: 0.24, gain: 0.055 });
+        break;
+
+      default:
+        playTone({ type: 'sawtooth', freq: 330 * j, freqEnd: 660 * j, duration: 0.18, gain: 0.1 });
+        playTone({ type: 'sine', freq: 660 * j, freqEnd: 990 * j, duration: 0.2, delay: 0.06, gain: 0.12 });
+        break;
+    }
   }
 
   function playNaiwaHurt() {
@@ -493,7 +736,7 @@
       } catch (e) {}
     }
 
-    // 3. 次选：HTMLAudioElement 直接播放 ../laughing-naiwa/assets/finale-laugh.mp3
+    // 3. 次选：HTMLAudioElement 直接播放 ./assets/finale-laugh.mp3
     var el = getLaughFallbackEl();
     if (el) {
       try {
@@ -552,6 +795,11 @@
     playObstacleBreak: playObstacleBreak,
     playCoin: playCoin,
     playEnemyDeath: playEnemyDeath,
+    playCrit: playCrit,
+    playShieldBreak: playShieldBreak,
+    playStun: playStun,
+    playKnockback: playKnockback,
+    playWaveStart: playWaveStart,
     playBossAlert: playBossAlert,
     playBossSkill: playBossSkill,
     playNaiwaHurt: playNaiwaHurt,

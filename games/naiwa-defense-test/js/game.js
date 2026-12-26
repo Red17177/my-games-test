@@ -319,7 +319,8 @@
     var ids = [
       'appShell', 'landscapeTipBar', 'btnTipLandscape', 'btnTipDismiss',
       'gameStage', 'gameCanvas', 'topHud', 'btnBackLobby', 'btnStageMap',
-      'hudGold', 'hudLives', 'hudMaxLives', 'hudStageName', 'hudWaveText',
+      'hudGoldPill', 'hudHpPill', 'hudGold', 'hudLives', 'hudMaxLives', 'hudStageName', 'hudWaveText',
+      'hudNextBossTag', 'hudWaveProgressFill',
       'btnStartWave', 'btnStartWaveText', 'btnSpeed', 'speedLabel',
       'btnPause', 'pauseIcon', 'btnMute', 'muteIcon',
       'btnHudLandscape', 'hudLandscapeText',
@@ -364,6 +365,7 @@
   var toastTimer = 0;
   var bossBannerTimer = 0;
   var nextEntityUid = 1;
+  var lastHudGold = -1;
 
   // 核心战场状态
   var game = {
@@ -851,13 +853,53 @@
     }, durationMs || 1900);
   }
 
+  var BOSS_BANNER_THEME = {
+    aries:       { accent: '#8cf4ff', bg1: 'rgba(18, 58, 72, 0.95)',  bg2: 'rgba(38, 102, 118, 0.95)', glow: 'rgba(140, 244, 255, 0.45)', ico: '🛡' },
+    taurus:      { accent: '#ffcf5c', bg1: 'rgba(66, 38, 10, 0.95)',  bg2: 'rgba(116, 68, 18, 0.95)',  glow: 'rgba(255, 207, 92, 0.45)',  ico: '🐂' },
+    gemini:      { accent: '#b7a4ff', bg1: 'rgba(34, 24, 78, 0.95)',  bg2: 'rgba(72, 48, 134, 0.95)',  glow: 'rgba(183, 164, 255, 0.48)', ico: '🌀' },
+    cancer:      { accent: '#6cd2ff', bg1: 'rgba(18, 36, 72, 0.95)',  bg2: 'rgba(34, 74, 126, 0.95)',  glow: 'rgba(108, 210, 255, 0.45)', ico: '👻' },
+    leo:         { accent: '#ffe45c', bg1: 'rgba(84, 24, 12, 0.95)',  bg2: 'rgba(142, 54, 12, 0.95)',  glow: 'rgba(255, 228, 92, 0.5)',   ico: '⚡' },
+    virgo:       { accent: '#fff29c', bg1: 'rgba(74, 54, 12, 0.95)',  bg2: 'rgba(128, 94, 18, 0.95)',  glow: 'rgba(255, 242, 156, 0.48)', ico: '🪷' },
+    libra:       { accent: '#ffd866', bg1: 'rgba(54, 48, 16, 0.95)',  bg2: 'rgba(102, 86, 22, 0.95)',  glow: 'rgba(255, 216, 102, 0.45)', ico: '⚔' },
+    scorpio:     { accent: '#ff5d78', bg1: 'rgba(76, 14, 28, 0.95)',  bg2: 'rgba(128, 24, 44, 0.95)',  glow: 'rgba(255, 93, 120, 0.48)',  ico: '🦂' },
+    sagittarius: { accent: '#9cf2ff', bg1: 'rgba(26, 48, 76, 0.95)',  bg2: 'rgba(74, 92, 118, 0.95)',  glow: 'rgba(156, 242, 255, 0.45)', ico: '🪽' },
+    capricorn:   { accent: '#ffe070', bg1: 'rgba(48, 42, 18, 0.95)',  bg2: 'rgba(108, 84, 20, 0.95)',  glow: 'rgba(255, 224, 112, 0.48)', ico: '🗡' },
+    aquarius:    { accent: '#7cf2ff', bg1: 'rgba(14, 44, 78, 0.95)',  bg2: 'rgba(28, 88, 134, 0.95)',  glow: 'rgba(124, 242, 255, 0.5)',  ico: '❄' },
+    pisces:      { accent: '#ff80a6', bg1: 'rgba(78, 18, 48, 0.95)',  bg2: 'rgba(132, 34, 76, 0.95)',  glow: 'rgba(255, 128, 166, 0.48)', ico: '🌹' }
+  };
+
+  var BOSS_COUNTER_MAP = {
+    aries:       ['libra', 'cancer'],
+    taurus:      ['leo', 'scorpio'],
+    gemini:      ['gemini', 'cancer'],
+    cancer:      ['aquarius', 'capricorn'],
+    leo:         ['taurus', 'aquarius'],
+    virgo:       ['libra', 'sagittarius'],
+    libra:       ['scorpio', 'leo'],
+    scorpio:     ['aquarius', 'taurus'],
+    sagittarius: ['aquarius', 'capricorn'],
+    capricorn:   ['pisces', 'virgo'],
+    aquarius:    ['sagittarius', 'libra'],
+    pisces:      ['scorpio', 'libra']
+  };
+
+  var scoreRollRaf = 0;
+
   function showBossBanner(bossDef) {
     if (!dom.bossBanner || !bossDef) return;
+    var theme = BOSS_BANNER_THEME[bossDef.id];
+    if (theme) {
+      dom.bossBanner.style.setProperty('--boss-accent', theme.accent);
+      dom.bossBanner.style.setProperty('--boss-bg1', theme.bg1);
+      dom.bossBanner.style.setProperty('--boss-bg2', theme.bg2);
+      dom.bossBanner.style.setProperty('--boss-glow', theme.glow);
+    }
     if (dom.bossBannerSymbol) dom.bossBannerSymbol.textContent = bossDef.symbol || '★';
     if (dom.bossBannerTitle) dom.bossBannerTitle.textContent = bossDef.name;
     if (dom.bossBannerSkill) {
       var sk = bossDef.skill;
-      dom.bossBannerSkill.textContent = sk ? ('绝技：' + sk.name + ' · ' + sk.desc) : '黄金圣斗士强力突袭！';
+      var ico = (theme && theme.ico) ? (theme.ico + ' ') : '';
+      dom.bossBannerSkill.textContent = sk ? (ico + '绝技：' + sk.name + ' · ' + sk.desc) : '黄金圣斗士强力突袭！';
     }
     dom.bossBanner.classList.remove('hidden');
     if (bossBannerTimer) global.clearTimeout(bossBannerTimer);
@@ -875,6 +917,68 @@
   }
 
   // ==================== 选关界面 & 图鉴弹窗 ====================
+  function renderStageMiniPreviews() {
+    if (!Renderer || typeof Renderer.renderFrame !== 'function') return;
+    var canvases = document.querySelectorAll('canvas.stage-mini-canvas[data-stage-preview]');
+    for (var i = 0; i < canvases.length; i++) {
+      var cv = canvases[i];
+      var idx = parseInt(cv.getAttribute('data-stage-preview'), 10);
+      if (isNaN(idx)) continue;
+      var stage = Config.getStageByIndex(idx);
+      if (!stage) continue;
+      var pCtx = cv.getContext('2d');
+      if (!pCtx) continue;
+
+      var obsPreview = [];
+      var srcObs = stage.obstacles || [];
+      for (var o = 0; o < srcObs.length; o++) {
+        var so = srcObs[o];
+        var oDef = Config.OBSTACLES[so.type];
+        if (!oDef) continue;
+        obsPreview.push({
+          col: so.col, row: so.row, type: so.type,
+          hp: oDef.hp, maxHp: oDef.hp, radius: oDef.radius || 0.36, hitFlash: 0
+        });
+      }
+      var sampleTowers = [];
+      var allowed = stage.allowedTowers || [];
+      var spots = [
+        [{ col: 2, row: 2 }, { col: 5, row: 1 }],
+        [{ col: 3, row: 2 }, { col: 6, row: 3 }],
+        [{ col: 2, row: 1 }, { col: 7, row: 2 }]
+      ][idx] || [];
+      for (var s = 0; s < spots.length; s++) {
+        var sp = spots[s];
+        var blocked = false;
+        if (stage.roadMap && stage.roadMap[sp.col + ',' + sp.row] != null) blocked = true;
+        for (var k = 0; k < obsPreview.length && !blocked; k++) {
+          if (obsPreview[k].col === sp.col && obsPreview[k].row === sp.row) blocked = true;
+        }
+        if (!blocked && allowed[s]) {
+          sampleTowers.push({ col: sp.col, row: sp.row, type: allowed[s], level: s + 1, angle: 0.25, attackAnim: 0 });
+        }
+      }
+
+      pCtx.clearRect(0, 0, cv.width, cv.height);
+      Renderer.renderFrame(pCtx, cv.width, cv.height, {
+        phase: 'preview',
+        time: 0.6 + idx * 0.9,
+        stage: stage,
+        obstacles: obsPreview,
+        towers: sampleTowers,
+        enemies: [],
+        beams: [],
+        projectiles: [],
+        effects: [],
+        coinFlies: [],
+        floatingTexts: [],
+        confetti: [],
+        layoutOpts: { hudTop: 2, hudBottom: 2, hudSide: 2 },
+        naiwaState: { hp: stage.maxLives, maxHp: stage.maxLives, mood: 'idle', hurtTimer: 0, laughLevel: 0 }
+      });
+    }
+  }
+
   function refreshStageSelectCards() {
     for (var i = 0; i < Config.STAGES.length; i++) {
       var rec = (saveData.stages && saveData.stages[i]) || {};
@@ -912,9 +1016,14 @@
         bestEl.textContent = (unlocked && rec.bestScore) ? ('最高分 ' + rec.bestScore) : '最高分 --';
       }
     }
+    renderStageMiniPreviews();
   }
 
   function showStageSelect() {
+    if (scoreRollRaf) {
+      global.cancelAnimationFrame(scoreRollRaf);
+      scoreRollRaf = 0;
+    }
     safeAudio('stopVictoryLaugh');
     closeRadialMenu();
     hideBossBanner();
@@ -942,15 +1051,16 @@
       wrap.className = 'codex-item-preview' + (kind === 'boss' ? ' is-boss' : '');
       var c = document.createElement('canvas');
       c.className = 'codex-preview-canvas';
-      c.width = 144;
-      c.height = 144;
+      c.width = 256;
+      c.height = 256;
       var cctx = c.getContext('2d');
       if (cctx) {
-        cctx.scale(2, 2);
+        var s = 256 / 72;
+        cctx.scale(s, s);
         if (kind === 'boss' && typeof Renderer.drawBossIcon === 'function') {
-          Renderer.drawBossIcon(cctx, id, 36, 39, 31, 0);
+          Renderer.drawBossIcon(cctx, id, 36, 39, 30.5, 0);
         } else if (typeof Renderer.drawTowerIcon === 'function') {
-          Renderer.drawTowerIcon(cctx, id, 36, 39, 31, 0);
+          Renderer.drawTowerIcon(cctx, id, 36, 39, 30.5, 0);
         }
       }
       wrap.appendChild(c);
@@ -964,6 +1074,23 @@
         card.className = 'codex-item';
         var stName = Config.STAGES[b.stageIndex] ? Config.STAGES[b.stageIndex].chapter : '';
         card.appendChild(makePreview('boss', b.id));
+        var sk = b.skill || {};
+        var statChips = [
+          'HP ' + b.hp,
+          '甲 ' + Math.round((b.armor || 0) * 100) + '%',
+          '速 ' + (b.speed ? b.speed.toFixed(2) : '1.00'),
+          '🪙' + b.reward
+        ];
+        if (sk.cooldown) statChips.push('CD ' + sk.cooldown + 's');
+        if (sk.damageReduction) statChips.push('减伤 ' + Math.round(sk.damageReduction * 100) + '%');
+        if (sk.shieldAmount) statChips.push('盾 ' + sk.shieldAmount);
+        if (sk.healPerSec) statChips.push('回血 ' + sk.healPerSec + '/s');
+        var statHtml = statChips.map(function (t) { return '<span class="codex-stat-chip">' + t + '</span>'; }).join('');
+        var ctrIds = (b.weakTo && b.weakTo.length) ? b.weakTo : (BOSS_COUNTER_MAP[b.id] || []);
+        var ctrHtml = ctrIds.map(function (cid) {
+          var cdef = Config.TOWERS[cid];
+          return cdef ? ('<span class="codex-counter-chip">' + cdef.symbol + cdef.shortName + '</span>') : '';
+        }).join('');
         var info = document.createElement('div');
         info.className = 'codex-item-body';
         info.innerHTML =
@@ -971,18 +1098,26 @@
             '<span>' + b.symbol + ' ' + b.name + '</span>' +
             '<span class="codex-item-tag">' + stName + '</span>' +
           '</div>' +
-          '<div class="codex-item-desc"><strong>' + b.skill.name + '：</strong>' + b.skill.desc + '</div>' +
-          '<div class="codex-item-desc">生命 ' + b.hp + ' · 护甲 ' + Math.round((b.armor || 0) * 100) + '% · 赏金 🪙' + b.reward + '</div>';
+          '<div class="codex-item-desc"><strong>' + (sk.name || '黄金技') + '：</strong>' + (sk.desc || '') + '</div>' +
+          '<div class="codex-boss-stats">' + statHtml + '</div>' +
+          (ctrHtml ? ('<div class="codex-counters"><span class="codex-counter-label">推荐克制:</span>' + ctrHtml + '</div>') : '');
         card.appendChild(info);
         dom.codexGrid.appendChild(card);
       }
     } else {
       for (var k = 0; k < Config.TOWER_ORDER.length; k++) {
         var tw = Config.TOWERS[Config.TOWER_ORDER[k]];
-        var lv1 = tw.levels[0];
         var item = document.createElement('div');
         item.className = 'codex-item';
         item.appendChild(makePreview('tower', tw.id));
+        var lvRows = '<span class="clv-h">等级</span><span class="clv-h">造价</span><span class="clv-h">伤害</span><span class="clv-h">射程/速</span>';
+        for (var lv = 0; lv < tw.levels.length; lv++) {
+          var lc = tw.levels[lv];
+          lvRows += '<span class="clv-k">Lv.' + lc.level + '</span>' +
+                    '<span>🪙' + lc.cost + '</span>' +
+                    '<span>' + lc.damage + '</span>' +
+                    '<span>' + lc.range.toFixed(1) + '/' + (lc.fireRate || 1).toFixed(1) + '</span>';
+        }
         var tInfo = document.createElement('div');
         tInfo.className = 'codex-item-body';
         tInfo.innerHTML =
@@ -991,7 +1126,7 @@
             '<span class="codex-item-tag">' + tw.role + '</span>' +
           '</div>' +
           '<div class="codex-item-desc">' + tw.desc + '</div>' +
-          '<div class="codex-item-desc">造价 🪙' + lv1.cost + ' · 攻 ' + lv1.damage + ' · 射程 ' + lv1.range + '</div>';
+          '<div class="codex-lv-table">' + lvRows + '</div>';
         item.appendChild(tInfo);
         dom.codexGrid.appendChild(item);
       }
@@ -1024,28 +1159,93 @@
   }
 
   // ==================== 关卡启动与 HUD 同步 ====================
+  function findWaveBossDef(waveDef) {
+    if (!waveDef || !waveDef.groups) return null;
+    for (var g = 0; g < waveDef.groups.length; g++) {
+      var grp = waveDef.groups[g];
+      if (grp.isBoss && Config.BOSSES && Config.BOSSES[grp.type]) {
+        return Config.BOSSES[grp.type];
+      }
+    }
+    return null;
+  }
+
   function renderRosterBar() {
     if (!dom.rosterChips) return;
     dom.rosterChips.innerHTML = '';
     var list = game.stage.allowedTowers || [];
     for (var i = 0; i < list.length; i++) {
-      var def = Config.TOWERS[list[i]];
+      var tid = list[i];
+      var def = Config.TOWERS[tid];
       if (!def) continue;
-      var chip = document.createElement('span');
-      chip.className = 'roster-chip';
-      chip.innerHTML = '<span>' + def.symbol + ' ' + def.shortName + '</span><span class="rc-cost">🪙' + def.levels[0].cost + '</span>';
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'roster-chip' + (game.gold < def.levels[0].cost ? ' is-unaffordable' : '');
+      chip.setAttribute('data-tower-id', tid);
+      chip.title = def.name + ' · ' + def.role + '（快捷键 ' + (i + 1) + '）';
+      chip.innerHTML = '<span class="rc-key">' + (i + 1) + '</span><span>' + def.symbol + ' ' + def.shortName + '</span><span class="rc-cost">🪙' + def.levels[0].cost + '</span>';
+      (function (towerId, towerDef) {
+        chip.addEventListener('click', function () {
+          safeAudio('playUiClick');
+          if (dom.radialBuildPanel && !dom.radialBuildPanel.classList.contains('hidden') && game.selectedCell && !game.selectedTower) {
+            buildTowerAtSelected(towerId);
+            return;
+          }
+          var lv1 = towerDef.levels[0];
+          showToast(towerDef.symbol + ' ' + towerDef.name + ' · 攻' + lv1.damage + ' · 射程' + lv1.range.toFixed(1) + ' · ' + towerDef.role, 2000);
+        });
+      })(tid, def);
       dom.rosterChips.appendChild(chip);
     }
   }
 
   function updateHud() {
-    if (dom.hudGold) dom.hudGold.textContent = String(Math.floor(game.gold));
+    var goldNow = Math.floor(game.gold);
+    if (dom.hudGold) dom.hudGold.textContent = String(goldNow);
+    if (dom.hudGoldPill && lastHudGold !== -1 && goldNow !== lastHudGold) {
+      dom.hudGoldPill.classList.remove('is-pop-gain', 'is-pop-spend');
+      void dom.hudGoldPill.offsetWidth;
+      dom.hudGoldPill.classList.add(goldNow > lastHudGold ? 'is-pop-gain' : 'is-pop-spend');
+    }
+    lastHudGold = goldNow;
+
     if (dom.hudLives) dom.hudLives.textContent = String(Math.max(0, game.lives));
     if (dom.hudMaxLives) dom.hudMaxLives.textContent = String(game.maxLives);
+    if (dom.hudHpPill) {
+      dom.hudHpPill.classList.toggle('is-danger', game.lives > 0 && game.lives <= 3);
+    }
     if (dom.hudStageName) dom.hudStageName.textContent = game.stage.fullTitle;
+    var totalWaves = game.stage.waves.length || 1;
+    var curWave = Math.min(totalWaves, Math.max(1, game.waveIndex + 1));
     if (dom.hudWaveText) {
-      var curWave = Math.min(game.stage.waves.length, Math.max(1, game.waveIndex + 1));
-      dom.hudWaveText.textContent = '第 ' + curWave + '/' + game.stage.waves.length + ' 波';
+      dom.hudWaveText.textContent = '第 ' + curWave + '/' + totalWaves + ' 波';
+    }
+    if (dom.hudWaveProgressFill) {
+      var progPct = game.waveIndex < 0 ? 0 : Math.min(100, Math.round((curWave / totalWaves) * 100));
+      dom.hudWaveProgressFill.style.width = progPct + '%';
+    }
+    if (dom.hudNextBossTag) {
+      var curBoss = game.waveIndex >= 0 ? findWaveBossDef(game.stage.waves[game.waveIndex]) : null;
+      var nextBoss = (game.waveIndex + 1 < totalWaves) ? findWaveBossDef(game.stage.waves[game.waveIndex + 1]) : null;
+      if (curBoss && (game.waveSpawning || game.enemies.some(function (en) { return en.isBoss && en.hp > 0; }))) {
+        dom.hudNextBossTag.textContent = 'BOSS ' + curBoss.symbol;
+        dom.hudNextBossTag.classList.add('is-active');
+        dom.hudNextBossTag.classList.remove('hidden');
+      } else if (nextBoss) {
+        dom.hudNextBossTag.textContent = '下波 ' + nextBoss.symbol + ' ' + nextBoss.shortName.split('·')[1];
+        dom.hudNextBossTag.classList.remove('is-active');
+        dom.hudNextBossTag.classList.remove('hidden');
+      } else {
+        dom.hudNextBossTag.classList.add('hidden');
+      }
+    }
+
+    if (dom.rosterChips) {
+      var chips = dom.rosterChips.querySelectorAll('.roster-chip[data-tower-id]');
+      for (var c = 0; c < chips.length; c++) {
+        var cDef = Config.TOWERS[chips[c].getAttribute('data-tower-id')];
+        if (cDef) chips[c].classList.toggle('is-unaffordable', game.gold < cDef.levels[0].cost);
+      }
     }
 
     // 提前出怪按钮显隐
@@ -1151,6 +1351,7 @@
     game.selectedCell = null;
     game.selectedTower = null;
     game.focusTarget = null;
+    lastHudGold = -1;
     game.kills = 0;
     game.bossKills = 0;
     game.victoryDelayTimer = 0;
@@ -1228,7 +1429,13 @@
       btn.setAttribute('data-tower-id', tid);
       btn.style.setProperty('--tx', tx + 'px');
       btn.style.setProperty('--ty', ty + 'px');
-      btn.title = def.name + ' · ' + def.role + '（🪙' + cost + '）';
+      btn.title = def.name + ' · ' + def.role + '（🪙' + cost + ' · 快捷键 ' + (i + 1) + '）';
+
+      var keyHint = document.createElement('span');
+      keyHint.className = 'radial-hotkey';
+      keyHint.textContent = String(i + 1);
+      keyHint.setAttribute('aria-hidden', 'true');
+      btn.appendChild(keyHint);
 
       var iconWrap = document.createElement('span');
       iconWrap.className = 'rtb-icon-wrap';
@@ -1285,7 +1492,21 @@
     if (dom.rtiName) dom.rtiName.textContent = def.symbol + ' ' + def.name;
     if (dom.rtiLevel) dom.rtiLevel.textContent = 'Lv.' + tower.level;
     if (dom.rtiStats) {
-      dom.rtiStats.textContent = '攻 ' + lvCfg.damage + ' · 射程 ' + lvCfg.range.toFixed(1) + ' · ' + def.role;
+      if (!isMax && nextCfg) {
+        var parts = [];
+        parts.push('攻 ' + lvCfg.damage + '<span class="rti-diff">→' + nextCfg.damage + '</span>');
+        if (nextCfg.range > lvCfg.range + 0.01) {
+          parts.push('射程 ' + lvCfg.range.toFixed(1) + '<span class="rti-diff">→' + nextCfg.range.toFixed(1) + '</span>');
+        } else {
+          parts.push('射程 ' + lvCfg.range.toFixed(1));
+        }
+        if (lvCfg.fireRate && nextCfg.fireRate && nextCfg.fireRate > lvCfg.fireRate + 0.01) {
+          parts.push('攻速 ' + lvCfg.fireRate.toFixed(1) + '<span class="rti-diff">→' + nextCfg.fireRate.toFixed(1) + '</span>');
+        }
+        dom.rtiStats.innerHTML = parts.join(' · ');
+      } else {
+        dom.rtiStats.textContent = '满级属性 · 攻 ' + lvCfg.damage + ' · 射程 ' + lvCfg.range.toFixed(1) + ' · ' + def.role;
+      }
     }
 
     if (dom.btnUpgradeTower) {
@@ -1565,6 +1786,7 @@
     game.wavePrepTimer = 0;
     game.waveClock = 0;
     game.spawnQueue = [];
+    if (nextIdx >= 0) safeAudio('playWaveStart');
 
     var waveDef = game.stage.waves[nextIdx];
     var groups = waveDef.groups || [];
@@ -1815,7 +2037,7 @@
   function getEnemySlowResist(enemy) {
     var resist = 0;
     if (enemy.skillDef) {
-      if (enemy.skillDef.id === 'aquarius' || enemy.skillDef.id === 'aurora_frost') {
+      if (enemy.skillDef.id === 'aurora_frost') {
         resist = Math.max(resist, enemy.skillDef.slowResist || 0.8);
       }
       if (enemy.skillDef.id === 'underworld_haste' && enemy.skillActiveTimer > 0) {
@@ -1846,6 +2068,7 @@
     var dur = enemy.isBoss ? duration * 0.55 : duration;
     enemy.stunTimer = Math.max(enemy.stunTimer, dur);
     spawnFloatingText(enemy.x, enemy.y - 0.42, '眩晕!', '#ffe55c', false, 12);
+    safeAudio('playStun');
   }
 
   function applyPoison(enemy, dps, duration) {
@@ -1868,6 +2091,7 @@
     enemy.kbResistTimer = enemy.isBoss ? 2.2 : 1.35;
     spawnBurstParticles(enemy.x, enemy.y, '#8ef0eb', 5);
     spawnFloatingText(enemy.x, enemy.y - 0.35, '击退!', '#7be8ff', false, 12);
+    safeAudio('playKnockback');
   }
 
   function damageEnemy(enemy, rawDamage, opts) {
@@ -1906,19 +2130,36 @@
 
     dmg = Math.max(1, dmg);
 
-    // 水晶墙护盾优先吸收
+    // 水晶墙护盾优先吸收（破盾瞬间触发碎晶粒子、微顿帧与震屏）
     if (enemy.shield > 0) {
+      var prevSh = enemy.shield;
       var absorbed = Math.min(enemy.shield, dmg);
       enemy.shield -= absorbed;
       dmg -= absorbed;
       if (absorbed > 0 && !o.silent) {
         spawnFloatingText(enemy.x, enemy.y - 0.32, '盾-' + Math.round(absorbed), '#8cf4ff', false, 11);
       }
+      if (prevSh > 0 && enemy.shield <= 0) {
+        enemy.shield = 0;
+        spawnRingEffect(enemy.x, enemy.y, 1.15, 'frost', '#b5f8ff', 'rgba(140, 244, 255, 0.25)', 0.42);
+        spawnBurstParticles(enemy.x, enemy.y, '#9ef6ff', 12);
+        spawnFloatingText(enemy.x, enemy.y - 0.56, '破盾!', '#a8f8ff', true, 14);
+        triggerHitstop(0.03);
+        triggerShake(3.2);
+        safeAudio('playShieldBreak');
+      }
+    }
+
+    // 金牛·阿鲁迪巴重甲 / 天秤·童虎黄金盾格挡火花与金属反馈（低频节流不遮挡）
+    if (dmg > 0 && enemy.skillDef && (enemy.skillDef.id === 'titan_armor' || (enemy.skillDef.id === 'weapon_parry' && enemy.skillActiveTimer > 0)) && Math.random() < 0.34) {
+      spawnBurstParticles(enemy.x, enemy.y - 0.08, '#ffe066', 2);
+      safeAudio('playBossSkill', enemy.skillDef.id);
     }
 
     if (dmg > 0) {
       enemy.hp -= dmg;
       enemy.hitFlash = 0.14;
+      if (o.crit) safeAudio('playCrit');
       if (!o.silent) {
         var txt = o.crit ? ('暴击 ' + Math.round(dmg) + '!') : ('-' + Math.round(dmg));
         var col = o.color || (o.crit ? '#ffea59' : '#ffffff');
@@ -1940,7 +2181,7 @@
       spawnFloatingText(enemy.x, enemy.y - 0.55, '猩红狂暴!', '#ff4769', true, 15);
       triggerHitstop(enemy.skillDef.hitstop || 0.05);
       triggerShake(enemy.skillDef.shake || 5.2);
-      safeAudio('playBossSkill');
+      safeAudio('playBossSkill', 'scarlet_frenzy');
     }
 
     // 击杀判定
@@ -1954,7 +2195,7 @@
         game.focusTarget = null;
       }
 
-      spawnBurstParticles(enemy.x, enemy.y, enemy.isBoss ? '#ffd54f' : '#fff2a6', enemy.isBoss ? 16 : 7);
+      spawnBurstParticles(enemy.x, enemy.y, enemy.isBoss ? '#ffd54f' : (enemy.type === 'gemini_clone' ? '#c4b5ff' : '#fff2a6'), enemy.isBoss ? 16 : (enemy.type === 'gemini_clone' ? 12 : 7));
       if (enemy.isBoss) {
         spawnRingEffect(enemy.x, enemy.y, 1.5, 'ring', '#ffe04d', 'rgba(255, 224, 96, 0.36)', 0.55);
         spawnCoinFlyBurst(enemy.x, enemy.y, 6);
@@ -2043,7 +2284,7 @@
     tower.angle = angle;
     tower.attackAnim = 1.0;
 
-    safeAudio('playShoot', def.sfxType || def.id);
+    safeAudio('playShoot', def.id || def.sfxType);
 
     switch (def.attackType) {
       case 'single': { // 白羊：高频连射毛球 + 概率二连射
@@ -2470,7 +2711,7 @@
               life: 2.2
             });
             spawnBurstParticles(subMx, subMy, (def.vfx && def.vfx.muzzleColor) || '#fff5cf', 3);
-            safeAudio('playShoot', def.sfxType || def.id);
+            safeAudio('playShoot', def.id || def.sfxType);
             tower.attackAnim = 0.85;
           }
           tower.extraShotTarget = null;
@@ -2519,7 +2760,7 @@
             tower.beamShieldAccum = 0;
             tower.beamTextAccum = 0;
             tower.beamTextTimer = 0;
-            safeAudio('playShoot', 'laser');
+            safeAudio('playShoot', def.id || 'libra');
           }
 
           game.beams.push({
@@ -2803,31 +3044,35 @@
         enemy.skillActiveTimer = sk.duration || 4.5;
         spawnRingEffect(enemy.x, enemy.y, 1.0, 'frost', '#8cf4ff', 'rgba(140, 244, 255, 0.28)', 0.48);
         spawnFloatingText(enemy.x, enemy.y - 0.55, '水晶墙护盾!', '#8cf4ff', true, 14);
-        safeAudio('playBossSkill');
+        safeAudio('playBossSkill', sk.id);
         break;
 
-      case 'twin_illusion': // 双子·撒加：召唤双子幻影
+      case 'twin_illusion': // 双子·撒加：召唤双子幻影（补齐星漩裂隙粒子）
         enemy.skillActiveTimer = 1.4;
         var cloneDist = Math.max(0.2, enemy.dist - 0.45);
         spawnEnemyEntity(sk.summonId || 'gemini_clone', false, 1.15, cloneDist);
         spawnRingEffect(enemy.x, enemy.y, 1.15, 'poison', '#9e88ff', 'rgba(130, 100, 255, 0.3)', 0.52);
+        spawnBurstParticles(enemy.x, enemy.y, '#c4b5ff', 8);
         spawnFloatingText(enemy.x, enemy.y - 0.55, '异次元双子幻影!', '#c4b5ff', true, 14);
-        safeAudio('playBossSkill');
+        safeAudio('playBossSkill', sk.id);
         break;
 
       case 'underworld_haste': // 巨蟹·迪斯马斯克：冥火加速
         enemy.skillActiveTimer = sk.duration || 2.8;
         spawnRingEffect(enemy.x, enemy.y, 1.05, 'frost', '#58c4ff', 'rgba(72, 160, 255, 0.3)', 0.48);
+        spawnBurstParticles(enemy.x, enemy.y, '#7ce0ff', 7);
         spawnFloatingText(enemy.x, enemy.y - 0.55, '冥火疾行!', '#7ce0ff', true, 14);
-        safeAudio('playBossSkill');
+        safeAudio('playBossSkill', sk.id);
         break;
 
       case 'lightning_dash': // 狮子·艾欧里亚：闪电冲刺
         enemy.skillActiveTimer = sk.duration || 0.75;
         enemy.dashRemain = sk.dashDistance || 1.2;
         spawnRingEffect(enemy.x, enemy.y, 1.1, 'sonic', '#ffe45c', 'rgba(255, 224, 92, 0.35)', 0.4);
+        spawnBurstParticles(enemy.x, enemy.y, '#fff5a8', 9);
+        triggerShake(sk.shake || 2.6);
         spawnFloatingText(enemy.x, enemy.y - 0.55, '闪电光速拳!', '#ffe866', true, 15);
-        safeAudio('playBossSkill');
+        safeAudio('playBossSkill', sk.id);
         break;
 
       case 'lotus_zen': // 处女·沙加：莲台免控回血
@@ -2836,27 +3081,30 @@
         enemy.slowTimer = 0;
         spawnRingEffect(enemy.x, enemy.y, 1.2, 'ring', '#ffe57a', 'rgba(255, 238, 150, 0.32)', 0.55);
         spawnFloatingText(enemy.x, enemy.y - 0.55, '莲台禅定回血!', '#fff29c', true, 14);
-        safeAudio('playBossSkill');
+        safeAudio('playBossSkill', sk.id);
         break;
 
       case 'weapon_parry': // 天秤·童虎：黄金盾格挡减伤
         enemy.skillActiveTimer = sk.duration || 3.0;
         spawnRingEffect(enemy.x, enemy.y, 1.0, 'ring', '#ffd54f', 'rgba(255, 213, 79, 0.3)', 0.45);
         spawnFloatingText(enemy.x, enemy.y - 0.55, '黄金盾格挡!', '#ffe066', true, 14);
-        safeAudio('playBossSkill');
+        safeAudio('playBossSkill', sk.id);
         break;
 
       case 'golden_wings': // 射手·艾俄洛斯：疾风展翼
         enemy.skillActiveTimer = sk.duration || 3.0;
         spawnRingEffect(enemy.x, enemy.y, 1.15, 'ring', '#8ef0ff', 'rgba(142, 240, 255, 0.25)', 0.45);
+        spawnBurstParticles(enemy.x, enemy.y, '#c4f6ff', 8);
         spawnFloatingText(enemy.x, enemy.y - 0.55, '疾风展翼!', '#b8f4ff', true, 14);
-        safeAudio('playBossSkill');
+        safeAudio('playBossSkill', sk.id);
         break;
 
       case 'excalibur_charge': // 摩羯·修拉：圣剑破甲冲锋 + 震慑周边炮塔
         enemy.skillActiveTimer = sk.duration || 2.2;
         var dr = sk.disruptRadius || 1.8;
         spawnRingEffect(enemy.x, enemy.y, dr, 'sonic', '#ffd54f', 'rgba(255, 200, 50, 0.26)', 0.5);
+        spawnBurstParticles(enemy.x, enemy.y, '#ffe56b', 10);
+        triggerShake(sk.shake || 3.4);
         for (var ti = 0; ti < game.towers.length; ti++) {
           var tw = game.towers[ti];
           if (distSq(enemy.x, enemy.y, tw.col + 0.5, tw.row + 0.5) <= dr * dr) {
@@ -2865,13 +3113,15 @@
           }
         }
         spawnFloatingText(enemy.x, enemy.y - 0.55, '圣剑破甲冲锋!', '#ffe05c', true, 14);
-        safeAudio('playBossSkill');
+        safeAudio('playBossSkill', sk.id);
         break;
 
       case 'aurora_frost': // 水瓶·卡妙：曙光女神寒潮降炮塔攻速
         enemy.skillActiveTimer = 2.0;
         var cr = sk.chillRadius || 2.0;
         spawnRingEffect(enemy.x, enemy.y, cr, 'frost', '#70eeff', 'rgba(112, 238, 255, 0.28)', 0.55);
+        spawnBurstParticles(enemy.x, enemy.y, '#a6f4ff', 10);
+        triggerShake(sk.shake || 2.8);
         for (var ci = 0; ci < game.towers.length; ci++) {
           var ctw = game.towers[ci];
           if (distSq(enemy.x, enemy.y, ctw.col + 0.5, ctw.row + 0.5) <= cr * cr) {
@@ -2880,14 +3130,15 @@
           }
         }
         spawnFloatingText(enemy.x, enemy.y - 0.55, '曙光女神寒潮!', '#7ef0ff', true, 14);
-        safeAudio('playBossSkill');
+        safeAudio('playBossSkill', sk.id);
         break;
 
       case 'rose_mist': // 双鱼·阿布罗狄：玫瑰毒雾护体减伤回血
         enemy.skillActiveTimer = sk.duration || 3.4;
         spawnRingEffect(enemy.x, enemy.y, 1.2, 'ring', '#ff4f76', 'rgba(255, 79, 118, 0.28)', 0.55);
+        spawnBurstParticles(enemy.x, enemy.y, '#ff7597', 10);
         spawnFloatingText(enemy.x, enemy.y - 0.55, '玫瑰毒雾护体!', '#ff7597', true, 14);
-        safeAudio('playBossSkill');
+        safeAudio('playBossSkill', sk.id);
         break;
     }
   }
@@ -2903,6 +3154,14 @@
       }
 
       if (en.hitFlash > 0) en.hitFlash = Math.max(0, en.hitFlash - dt);
+      var hpRatioNow = en.maxHp > 0 ? clamp(en.hp / en.maxHp, 0, 1) : 0;
+      if (en.hpBarTrail == null || en.hpBarTrail < hpRatioNow) {
+        en.hpBarTrail = hpRatioNow;
+      } else if (en.hpBarTrail > hpRatioNow) {
+        if (en.hitFlash <= 0.04) {
+          en.hpBarTrail = Math.max(hpRatioNow, en.hpBarTrail - dt * 0.58);
+        }
+      }
       if (en.kbResistTimer > 0) en.kbResistTimer = Math.max(0, en.kbResistTimer - dt);
       if (en.slowTimer > 0) {
         en.slowTimer -= dt;
@@ -2928,36 +3187,75 @@
         }
       }
 
-      // 治愈蛾周期群体治疗
+      // 治愈蛾周期群体治疗（新增 0.6s 蓄力金光预警与被治疗友军 +22 绿字反馈）
       var eDef = !en.isBoss ? Config.ENEMIES[en.type] : null;
       if (eDef && eDef.healAura) {
+        var hTeleDur = eDef.healAura.telegraphDuration || 0.6;
         en.healAuraTimer -= dt;
+        if (en.healAuraTimer <= hTeleDur && en.healAuraTimer > 0) {
+          en.healTelegraph = 1 - en.healAuraTimer / hTeleDur;
+        } else {
+          en.healTelegraph = 0;
+        }
         if (en.healAuraTimer <= 0) {
           en.healAuraTimer = eDef.healAura.interval;
+          en.healTelegraph = 0;
           var hrSq = eDef.healAura.radius * eDef.healAura.radius;
           spawnRingEffect(en.x, en.y, eDef.healAura.radius, 'ring', '#98ff8a', 'rgba(152, 255, 138, 0.2)', 0.42);
           for (var h = 0; h < game.enemies.length; h++) {
             var al = game.enemies[h];
             if (al.hp > 0 && al.hp < al.maxHp && distSq(en.x, en.y, al.x, al.y) <= hrSq) {
-              al.hp = Math.min(al.maxHp, al.hp + eDef.healAura.amount);
+              var healGain = Math.min(eDef.healAura.amount, al.maxHp - al.hp);
+              al.hp += healGain;
+              if (healGain >= 1) {
+                spawnBurstParticles(al.x, al.y, '#98ff8a', 3);
+                spawnFloatingText(al.x, al.y - 0.36, '+' + Math.round(healGain), '#8cff7a', false, 11);
+              }
             }
           }
         }
       }
 
-      // Boss 主动技能冷却与持续效果
+      // Boss 主动技能冷却、蓄力前摇预警与持续效果
       if (en.isBoss && en.skillDef) {
         var sk = en.skillDef;
         if (en.skillActiveTimer > 0) {
           en.skillActiveTimer = Math.max(0, en.skillActiveTimer - dt);
           if ((sk.id === 'lotus_zen' || sk.id === 'rose_mist') && sk.healPerSec) {
+            var beforeHp = en.hp;
             en.hp = Math.min(en.maxHp, en.hp + sk.healPerSec * dt);
+            var hGain = en.hp - beforeHp;
+            if (hGain > 0) {
+              en.healPopAccum = (en.healPopAccum || 0) + hGain;
+              en.healPopTimer = (en.healPopTimer || 0) + dt;
+              if (en.healPopTimer >= 0.75) {
+                spawnFloatingText(en.x, en.y - 0.52, '+' + Math.round(en.healPopAccum), '#8cff7a', false, 12);
+                spawnBurstParticles(en.x, en.y, '#98ff8a', 3);
+                en.healPopAccum = 0;
+                en.healPopTimer = 0;
+              }
+            }
           }
+        } else if (en.healPopAccum > 0) {
+          en.healPopAccum = 0;
+          en.healPopTimer = 0;
         }
         if (sk.cooldown) {
+          var teleDur = sk.telegraphDuration || 0;
           en.skillCooldown -= dt;
+          if (teleDur > 0 && en.skillCooldown <= teleDur && en.skillCooldown > 0) {
+            if (!en.skillTelegraphFired && sk.telegraphLabel) {
+              en.skillTelegraphFired = true;
+              spawnFloatingText(en.x, en.y - 0.62, '蓄力: ' + sk.telegraphLabel, sk.telegraphColor || '#ffe159', true, 12);
+            }
+            en.skillTelegraph = 1 - en.skillCooldown / teleDur;
+          } else {
+            en.skillTelegraph = 0;
+          }
           if (en.skillCooldown <= 0) {
             en.skillCooldown = sk.cooldown;
+            en.skillTelegraph = 0;
+            en.skillTelegraphFired = false;
             triggerBossActiveSkill(en);
           }
         }
@@ -2980,9 +3278,15 @@
         var spdMult = 1 - (en.slowFactor || 0);
         if (en.skillDef && en.skillActiveTimer > 0 && en.skillDef.speedMult) {
           spdMult *= en.skillDef.speedMult;
+          if (en.skillDef.id === 'underworld_haste' && Math.random() < 0.25) {
+            spawnBurstParticles(en.x, en.y + 0.08, '#5ccfff', 1);
+          }
         }
         if (en.enraged && en.skillDef && en.skillDef.speedMult) {
           spdMult *= en.skillDef.speedMult;
+          if (en.skillDef.id === 'scarlet_frenzy' && Math.random() < 0.3) {
+            spawnBurstParticles(en.x, en.y, '#ff4769', 1);
+          }
         }
         var moveDist = en.baseSpeed * spdMult * dt;
 
@@ -3226,7 +3530,29 @@
     if (dom.resStatWaves) dom.resStatWaves.textContent = game.wavesCleared + '/' + game.stage.waves.length;
     if (dom.resStatLives) dom.resStatLives.textContent = game.lives + '/' + game.maxLives;
     if (dom.resStatObs) dom.resStatObs.textContent = game.obstaclesBroken + '/' + game.totalObstacles;
-    if (dom.resStatScore) dom.resStatScore.textContent = String(score);
+    if (scoreRollRaf) {
+      global.cancelAnimationFrame(scoreRollRaf);
+      scoreRollRaf = 0;
+    }
+    if (dom.resStatScore) {
+      var targetScore = Math.max(0, Math.round(score));
+      var rollStart = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      var rollDur = 680;
+      dom.resStatScore.textContent = '0';
+      var stepRoll = function (nowTs) {
+        var elapsed = (nowTs || ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now())) - rollStart;
+        var p = clamp(elapsed / rollDur, 0, 1);
+        var ease = 1 - Math.pow(1 - p, 3);
+        if (dom.resStatScore) dom.resStatScore.textContent = String(Math.round(targetScore * ease));
+        if (p < 1 && dom.resultModal && !dom.resultModal.classList.contains('hidden')) {
+          scoreRollRaf = global.requestAnimationFrame(stepRoll);
+        } else {
+          if (dom.resStatScore) dom.resStatScore.textContent = String(targetScore);
+          scoreRollRaf = 0;
+        }
+      };
+      scoreRollRaf = global.requestAnimationFrame(stepRoll);
+    }
 
     var nextStageIdx = game.stageIndex + 1;
     var hasNextStage = isVictory && nextStageIdx < Config.STAGES.length && isStageUnlocked(nextStageIdx);
@@ -3545,6 +3871,17 @@
         toggleMute();
       } else if (k === 'f' && game.screen === 'playing') {
         toggleSpeed();
+      } else if (k === 'u' && game.screen === 'playing' && game.phase === 'playing' && game.selectedTower && dom.radialUpgradePanel && !dom.radialUpgradePanel.classList.contains('hidden')) {
+        upgradeSelectedTower();
+      } else if ((k === 'x' || k === 'delete' || k === 'backspace') && game.screen === 'playing' && game.phase === 'playing' && game.selectedTower && dom.radialUpgradePanel && !dom.radialUpgradePanel.classList.contains('hidden')) {
+        e.preventDefault();
+        sellSelectedTower();
+      } else if (/^[1-6]$/.test(k) && game.screen === 'playing' && game.phase === 'playing' && dom.radialBuildPanel && !dom.radialBuildPanel.classList.contains('hidden') && game.selectedCell && !game.selectedTower) {
+        var idxKey = parseInt(k, 10) - 1;
+        var allowedKeys = game.stage.allowedTowers || [];
+        if (allowedKeys[idxKey]) {
+          buildTowerAtSelected(allowedKeys[idxKey]);
+        }
       }
     });
 

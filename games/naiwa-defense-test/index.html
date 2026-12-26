@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#76c858" />
   <title>【测试版】保卫奶蛙 · 十二星座黄金圣殿塔防</title>
-  <link rel="stylesheet" href="./style.css?v=20261223b1" />
+  <link rel="stylesheet" href="./style.css?v=20261223b20a" />
 </head>
 <body>
   <div id="appShell" class="app-shell">
@@ -40,11 +40,11 @@
         </div>
 
         <div class="hud-group hud-stats">
-          <div class="hud-stat-pill hud-gold-pill" title="当前奶蛙金币">
+          <div id="hudGoldPill" class="hud-stat-pill hud-gold-pill" title="当前奶蛙金币">
             <span class="stat-ico" aria-hidden="true">🪙</span>
             <strong id="hudGold" class="stat-val">460</strong>
           </div>
-          <div class="hud-stat-pill hud-hp-pill" title="奶蛙剩余生命">
+          <div id="hudHpPill" class="hud-stat-pill hud-hp-pill" title="奶蛙剩余生命">
             <span class="stat-ico" aria-hidden="true">🐸</span>
             <strong id="hudLives" class="stat-val">10</strong><span class="stat-sub">/<span id="hudMaxLives">10</span></span>
           </div>
@@ -52,8 +52,14 @@
 
         <div class="hud-group hud-center">
           <div id="hudWaveBox" class="hud-wave-pill">
-            <span id="hudStageName" class="wave-stage-name">第一宫 · 晨曦草坪</span>
-            <strong id="hudWaveText" class="wave-count">第 1/10 波</strong>
+            <div class="hud-wave-main">
+              <span id="hudStageName" class="wave-stage-name">第一宫 · 晨曦草坪</span>
+              <strong id="hudWaveText" class="wave-count">第 1/10 波</strong>
+              <span id="hudNextBossTag" class="wave-boss-tag hidden"></span>
+            </div>
+            <div class="wave-progress-track" aria-hidden="true">
+              <span id="hudWaveProgressFill" class="wave-progress-fill"></span>
+            </div>
           </div>
           <button id="btnStartWave" class="hud-next-wave-btn hidden" type="button" title="提前召唤下一波">
             <span aria-hidden="true">⚡</span>
@@ -116,12 +122,14 @@
             </div>
             <div id="rtiStats" class="rti-stats">攻击 18 · 射程 2.6 · 高频毛球</div>
           </div>
-          <button id="btnUpgradeTower" class="radial-action-btn radial-btn-upgrade" type="button">
+          <button id="btnUpgradeTower" class="radial-action-btn radial-btn-upgrade" type="button" title="升级炮塔 (U)">
+            <span class="radial-hotkey" aria-hidden="true">U</span>
             <span class="rab-ico" aria-hidden="true">⬆</span>
             <strong id="upgradeBtnLabel" class="rab-label">升级</strong>
             <span id="upgradeBtnCost" class="rab-cost">🪙 160</span>
           </button>
-          <button id="btnSellTower" class="radial-action-btn radial-btn-sell" type="button">
+          <button id="btnSellTower" class="radial-action-btn radial-btn-sell" type="button" title="拆除返还 80% 金币 (X)">
+            <span class="radial-hotkey" aria-hidden="true">X</span>
             <span class="rab-ico" aria-hidden="true">💰</span>
             <strong class="rab-label">拆除</strong>
             <span id="sellBtnRefund" class="rab-cost">+75</span>
@@ -139,7 +147,10 @@
             <button id="btnOpenLeaderboard" class="clay-pill-btn btn-lb-link" type="button">🏆 排行榜</button>
           </div>
           <div class="select-title-block">
-            <div class="select-badge">软陶塔防 · 十二星座守护战</div>
+            <div class="select-badge-row">
+              <div class="select-badge">软陶塔防 · 十二星座守护战</div>
+              <span class="select-test-tag">测试版 · 独立存档</span>
+            </div>
             <h1 class="select-title">保卫奶蛙</h1>
             <p class="select-sub">布置十二星座萌系奶蛙炮塔，击碎道具爆金币，挡住十二宫黄金圣斗士！</p>
           </div>
@@ -158,7 +169,7 @@
             </div>
             <div class="stage-card-visual">
               <div class="stage-lock-pill" data-lock-slot="0" aria-hidden="true">🔒 通关上一关解锁</div>
-              <div class="stage-scene-emoji" aria-hidden="true">🌿☀️🍪</div>
+              <canvas class="stage-mini-canvas" width="320" height="146" data-stage-preview="0" aria-hidden="true"></canvas>
               <h2 class="stage-card-title">晨曦草坪</h2>
               <p class="stage-card-desc">10 波攻势 · 曲折绿野小道与美味饼干宝箱，轻松上手星座配队。</p>
             </div>
@@ -186,7 +197,7 @@
             </div>
             <div class="stage-card-visual">
               <div class="stage-lock-pill" data-lock-slot="1" aria-hidden="true">🔒 通关上一关解锁</div>
-              <div class="stage-scene-emoji" aria-hidden="true">🏛️🌅🧀</div>
+              <canvas class="stage-mini-canvas" width="320" height="146" data-stage-preview="1" aria-hidden="true"></canvas>
               <h2 class="stage-card-title">黄金砂岩</h2>
               <p class="stage-card-desc">11 波攻势 · 螺旋古道中心绝佳火力位，解锁光环、激光、剧毒与击退流！</p>
             </div>
@@ -214,7 +225,7 @@
             </div>
             <div class="stage-card-visual">
               <div class="stage-lock-pill" data-lock-slot="2" aria-hidden="true">🔒 通关上一关解锁</div>
-              <div class="stage-scene-emoji" aria-hidden="true">🌌✨💎</div>
+              <canvas class="stage-mini-canvas" width="320" height="146" data-stage-preview="2" aria-hidden="true"></canvas>
               <h2 class="stage-card-title">星穹神殿</h2>
               <p class="stage-card-desc">12 波决战 · 星座王牌全明星阵容，直面最后四位黄金圣斗士终极试炼！</p>
             </div>
@@ -316,8 +327,8 @@
   <!-- 按序引入核心脚本 -->
   <script src="../../player-store.js?v=202612v5"></script>
   <script src="./js/config.js?v=20261223b1"></script>
-  <script src="./js/audio.js?v=20261223b1"></script>
-  <script src="./js/renderer.js?v=20261223b7"></script>
-  <script src="./js/game.js?v=20261223b7"></script>
+  <script src="./js/audio.js?v=20261223b18"></script>
+  <script src="./js/renderer.js?v=20261223b19"></script>
+  <script src="./js/game.js?v=20261223b20"></script>
 </body>
 </html>
